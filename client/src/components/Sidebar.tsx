@@ -1,4 +1,4 @@
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { cn } from "@/lib/utils";
 
 const navigation = [
@@ -33,7 +33,7 @@ export default function Sidebar() {
         {navigation.map((item) => {
           const isActive = location === item.href;
           return (
-            <a
+            <Link
               key={item.name}
               href={item.href}
               className={cn(
@@ -46,7 +46,7 @@ export default function Sidebar() {
             >
               <i className={`${item.icon} w-5`}></i>
               <span>{item.name}</span>
-            </a>
+            </Link>
           );
         })}
       </nav>

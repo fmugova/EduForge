@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RecentResources() {
   const { data: resources = [], isLoading } = useQuery({
-    queryKey: ["/api/resources", { limit: 5 }],
+    queryKey: ["/api/resources?limit=5"],
   });
 
   const getResourceTypeIcon = (type: string) => {

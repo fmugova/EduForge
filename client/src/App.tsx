@@ -8,6 +8,11 @@ import Dashboard from "@/pages/Dashboard";
 import Landing from "@/pages/Landing";
 import Generator from "@/pages/Generator";
 import ResourceLibrary from "@/pages/ResourceLibrary";
+import Presentations from "@/pages/Presentations";
+import Worksheets from "@/pages/Worksheets";
+import Quizzes from "@/pages/Quizzes";
+import Exams from "@/pages/Exams";
+import Analytics from "@/pages/Analytics";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -22,6 +27,11 @@ function Router() {
           <Route path="/" component={Dashboard} />
           <Route path="/generator" component={Generator} />
           <Route path="/resources" component={ResourceLibrary} />
+          <Route path="/presentations" component={Presentations} />
+          <Route path="/worksheets" component={Worksheets} />
+          <Route path="/quizzes" component={Quizzes} />
+          <Route path="/exams" component={Exams} />
+          <Route path="/analytics" component={Analytics} />
         </>
       )}
       <Route component={NotFound} />

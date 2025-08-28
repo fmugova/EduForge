@@ -23,8 +23,13 @@ export default function ResourceLibrary() {
     yearGroup: ""
   });
 
+  const params = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value) params.append(key, value);
+  });
+  const queryString = params.toString();
   const { data: resources = [], isLoading } = useQuery({
-    queryKey: ["/api/resources", filters],
+    queryKey: [`/api/resources${queryString ? `?${queryString}` : ''}`],
   });
 
   const shareResourceMutation = useMutation({

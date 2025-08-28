@@ -8,7 +8,7 @@ export default function AnalyticsDashboard() {
   const [timeframe, setTimeframe] = useState("week");
 
   const { data: analytics = {}, isLoading } = useQuery({
-    queryKey: ["/api/analytics", { timeframe }],
+    queryKey: [`/api/analytics?timeframe=${timeframe}`],
   });
 
   const resourceTypes = [
