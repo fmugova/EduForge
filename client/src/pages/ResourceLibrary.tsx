@@ -17,15 +17,15 @@ export default function ResourceLibrary() {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState({
-    subject: "",
-    type: "",
-    examBoard: "",
-    yearGroup: ""
+    subject: "all",
+    type: "all",
+    examBoard: "all",
+    yearGroup: "all"
   });
 
   const params = new URLSearchParams();
   Object.entries(filters).forEach(([key, value]) => {
-    if (value) params.append(key, value);
+    if (value && value !== "all") params.append(key, value);
   });
   const queryString = params.toString();
   const { data: resources = [], isLoading } = useQuery({
@@ -77,10 +77,10 @@ export default function ResourceLibrary() {
     const matchesSearch = resource.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          resource.topic?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          resource.subject.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesSubject = !filters.subject || resource.subject === filters.subject;
-    const matchesType = !filters.type || resource.type === filters.type;
-    const matchesExamBoard = !filters.examBoard || resource.examBoard === filters.examBoard;
-    const matchesYearGroup = !filters.yearGroup || resource.yearGroup === filters.yearGroup;
+    const matchesSubject = filters.subject === "all" || resource.subject === filters.subject;
+    const matchesType = filters.type === "all" || resource.type === filters.type;
+    const matchesExamBoard = filters.examBoard === "all" || resource.examBoard === filters.examBoard;
+    const matchesYearGroup = filters.yearGroup === "all" || resource.yearGroup === filters.yearGroup;
     
     return matchesSearch && matchesSubject && matchesType && matchesExamBoard && matchesYearGroup;
   });
@@ -141,7 +141,7 @@ export default function ResourceLibrary() {
                   <SelectValue placeholder="All Subjects" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Subjects</SelectItem>
+                  <SelectItem value="all">All Subjects</SelectItem>
                   <SelectItem value="Mathematics">Mathematics</SelectItem>
                   <SelectItem value="English">English</SelectItem>
                   <SelectItem value="Science">Science</SelectItem>
@@ -160,7 +160,7 @@ export default function ResourceLibrary() {
                   <SelectValue placeholder="All Types" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Types</SelectItem>
+                  <SelectItem value="all">All Types</SelectItem>
                   <SelectItem value="presentation">Presentations</SelectItem>
                   <SelectItem value="worksheet">Worksheets</SelectItem>
                   <SelectItem value="quiz">Quizzes</SelectItem>
@@ -176,7 +176,7 @@ export default function ResourceLibrary() {
                   <SelectValue placeholder="All Exam Boards" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Exam Boards</SelectItem>
+                  <SelectItem value="all">All Exam Boards</SelectItem>
                   <SelectItem value="AQA">AQA</SelectItem>
                   <SelectItem value="Edexcel">Edexcel</SelectItem>
                   <SelectItem value="OCR">OCR</SelectItem>
@@ -193,7 +193,7 @@ export default function ResourceLibrary() {
                   <SelectValue placeholder="All Year Groups" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Year Groups</SelectItem>
+                  <SelectItem value="all">All Year Groups</SelectItem>
                   <SelectItem value="Year 7">Year 7</SelectItem>
                   <SelectItem value="Year 8">Year 8</SelectItem>
                   <SelectItem value="Year 9">Year 9</SelectItem>
