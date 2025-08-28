@@ -1,0 +1,238 @@
+import {
+  users,
+  resources,
+  generationHistory,
+  analytics,
+  type User,
+  type UpsertUser,
+  type Resource,
+  type InsertResource,
+  type GenerationHistory,
+  type InsertGenerationHistory,
+  type Analytics,
+  type InsertAnalytics,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, and, sql, count } from "drizzle-orm";
+
+// Interface for storage operations
+export interface IStorage {
+  // User operations
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  
+  // Resource operations
+  createResource(resource: InsertResource): Promise<Resource>;
+  getResource(id: string): Promise<Resource | undefined>;
+  getResourcesByUser(userId: string, limit?: number): Promise<Resource[]>;
+  updateResource(id: string, updates: Partial<InsertResource>): Promise<Resource>;
+  deleteResource(id: string): Promise<void>;
+  searchResources(query: {
+    userId?: string;
+    subject?: string;
+    type?: string;
+    examBoard?: string;
+    yearGroup?: string;
+    isPublic?: boolean;
+  }): Promise<Resource[]>;
+  
+  // Generation history operations
+  createGenerationHistory(history: InsertGenerationHistory): Promise<GenerationHistory>;
+  getGenerationHistoryByUser(userId: string, limit?: number): Promise<GenerationHistory[]>;
+  
+  // Analytics operations
+  createAnalyticsEvent(event: InsertAnalytics): Promise<Analytics>;
+  getUserAnalytics(userId: string, timeframe: 'week' | 'month' | 'term'): Promise<{
+    resourcesCreated: number;
+    generationsUsed: number;
+    resourcesShared: number;
+    resourcesByType: Record<string, number>;
+  }>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  // Resource operations
+  async createResource(resource: InsertResource): Promise<Resource> {
+    const [newResource] = await db
+      .insert(resources)
+      .values(resource)
+      .returning();
+    return newResource;
+  }
+
+  async getResource(id: string): Promise<Resource | undefined> {
+    const [resource] = await db
+      .select()
+      .from(resources)
+      .where(eq(resources.id, id));
+    return resource;
+  }
+
+  async getResourcesByUser(userId: string, limit = 10): Promise<Resource[]> {
+    return await db
+      .select()
+      .from(resources)
+      .where(eq(resources.createdBy, userId))
+      .orderBy(desc(resources.createdAt))
+      .limit(limit);
+  }
+
+  async updateResource(id: string, updates: Partial<InsertResource>): Promise<Resource> {
+    const [updatedResource] = await db
+      .update(resources)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(resources.id, id))
+      .returning();
+    return updatedResource;
+  }
+
+  async deleteResource(id: string): Promise<void> {
+    await db.delete(resources).where(eq(resources.id, id));
+  }
+
+  async searchResources(query: {
+    userId?: string;
+    subject?: string;
+    type?: string;
+    examBoard?: string;
+    yearGroup?: string;
+    isPublic?: boolean;
+  }): Promise<Resource[]> {
+    const conditions = [];
+    
+    if (query.userId) conditions.push(eq(resources.createdBy, query.userId));
+    if (query.subject) conditions.push(eq(resources.subject, query.subject));
+    if (query.type) conditions.push(eq(resources.type, query.type as any));
+    if (query.examBoard) conditions.push(eq(resources.examBoard, query.examBoard as any));
+    if (query.yearGroup) conditions.push(eq(resources.yearGroup, query.yearGroup as any));
+    if (query.isPublic !== undefined) conditions.push(eq(resources.isPublic, query.isPublic));
+
+    return await db
+      .select()
+      .from(resources)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(resources.createdAt));
+  }
+
+  // Generation history operations
+  async createGenerationHistory(history: InsertGenerationHistory): Promise<GenerationHistory> {
+    const [newHistory] = await db
+      .insert(generationHistory)
+      .values(history)
+      .returning();
+    return newHistory;
+  }
+
+  async getGenerationHistoryByUser(userId: string, limit = 20): Promise<GenerationHistory[]> {
+    return await db
+      .select()
+      .from(generationHistory)
+      .where(eq(generationHistory.userId, userId))
+      .orderBy(desc(generationHistory.createdAt))
+      .limit(limit);
+  }
+
+  // Analytics operations
+  async createAnalyticsEvent(event: InsertAnalytics): Promise<Analytics> {
+    const [newEvent] = await db
+      .insert(analytics)
+      .values(event)
+      .returning();
+    return newEvent;
+  }
+
+  async getUserAnalytics(userId: string, timeframe: 'week' | 'month' | 'term'): Promise<{
+    resourcesCreated: number;
+    generationsUsed: number;
+    resourcesShared: number;
+    resourcesByType: Record<string, number>;
+  }> {
+    const timeframeDays = timeframe === 'week' ? 7 : timeframe === 'month' ? 30 : 90;
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - timeframeDays);
+
+    // Count resources created
+    const [resourcesCreatedResult] = await db
+      .select({ count: count() })
+      .from(resources)
+      .where(
+        and(
+          eq(resources.createdBy, userId),
+          sql`${resources.createdAt} >= ${startDate}`
+        )
+      );
+
+    // Count generations used
+    const [generationsUsedResult] = await db
+      .select({ count: count() })
+      .from(generationHistory)
+      .where(
+        and(
+          eq(generationHistory.userId, userId),
+          sql`${generationHistory.createdAt} >= ${startDate}`
+        )
+      );
+
+    // Count resources shared
+    const [resourcesSharedResult] = await db
+      .select({ count: count() })
+      .from(analytics)
+      .where(
+        and(
+          eq(analytics.userId, userId),
+          eq(analytics.action, 'shared'),
+          sql`${analytics.createdAt} >= ${startDate}`
+        )
+      );
+
+    // Count resources by type
+    const resourcesByTypeResult = await db
+      .select({
+        type: resources.type,
+        count: count()
+      })
+      .from(resources)
+      .where(
+        and(
+          eq(resources.createdBy, userId),
+          sql`${resources.createdAt} >= ${startDate}`
+        )
+      )
+      .groupBy(resources.type);
+
+    const resourcesByType: Record<string, number> = {};
+    resourcesByTypeResult.forEach(row => {
+      resourcesByType[row.type] = row.count;
+    });
+
+    return {
+      resourcesCreated: resourcesCreatedResult.count,
+      generationsUsed: generationsUsedResult.count,
+      resourcesShared: resourcesSharedResult.count,
+      resourcesByType,
+    };
+  }
+}
+
+export const storage = new DatabaseStorage();

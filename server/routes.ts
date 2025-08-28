@@ -1,0 +1,346 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { openaiService } from "./openai";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { ObjectPermission } from "./objectAcl";
+import { insertResourceSchema, insertGenerationHistorySchema, insertAnalyticsSchema } from "@shared/schema";
+import { z } from "zod";
+
+const generateResourceSchema = z.object({
+  subject: z.string(),
+  examBoard: z.string(),
+  yearGroup: z.string(),
+  topic: z.string(),
+  resourceType: z.enum(["presentation", "worksheet", "quiz", "exam_paper", "lesson_plan"]),
+  learningObjectives: z.array(z.string()).optional(),
+  includePriorKnowledge: z.boolean().optional(),
+  includeDifferentiation: z.boolean().optional(),
+  additionalRequirements: z.string().optional(),
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any).claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Object storage routes for file serving
+  app.get("/objects/:objectPath(*)", isAuthenticated, async (req, res) => {
+    const userId = (req.user as any)?.claims?.sub;
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        objectFile,
+        userId: userId,
+        requestedPermission: ObjectPermission.READ,
+      });
+      if (!canAccess) {
+        return res.sendStatus(401);
+      }
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error checking object access:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
+  // Get upload URL for file uploads
+  app.post("/api/objects/upload", isAuthenticated, async (req, res) => {
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
+
+  // AI resource generation endpoint
+  app.post("/api/generate", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = generateResourceSchema.parse(req.body);
+      
+      const startTime = Date.now();
+      
+      // Generate content with OpenAI
+      const generatedContent = await openaiService.generateEducationalResource(validatedData);
+      
+      const generationTime = Date.now() - startTime;
+      
+      // Save resource to database
+      const resource = await storage.createResource({
+        title: generatedContent.title,
+        description: `AI-generated ${validatedData.resourceType} for ${validatedData.subject}`,
+        content: generatedContent.content,
+        type: validatedData.resourceType,
+        subject: validatedData.subject,
+        examBoard: validatedData.examBoard as any,
+        yearGroup: validatedData.yearGroup as any,
+        topic: validatedData.topic,
+        learningObjectives: generatedContent.learningObjectives,
+        priorKnowledge: generatedContent.priorKnowledge,
+        metadata: generatedContent.metadata,
+        createdBy: userId,
+      });
+
+      // Log generation history
+      await storage.createGenerationHistory({
+        resourceId: resource.id,
+        prompt: `Generate ${validatedData.resourceType} for ${validatedData.subject} - ${validatedData.topic}`,
+        parameters: validatedData,
+        generationTime,
+        userId,
+      });
+
+      // Log analytics event
+      await storage.createAnalyticsEvent({
+        userId,
+        resourceId: resource.id,
+        action: "created",
+        metadata: { type: validatedData.resourceType, subject: validatedData.subject },
+      });
+
+      res.json({ resource, generated: true });
+    } catch (error) {
+      console.error("Error generating resource:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to generate resource" });
+    }
+  });
+
+  // Resource CRUD endpoints
+  app.get("/api/resources", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { subject, type, examBoard, yearGroup, limit } = req.query;
+      
+      const resources = await storage.searchResources({
+        userId,
+        subject,
+        type,
+        examBoard,
+        yearGroup,
+      });
+
+      res.json(resources.slice(0, limit ? parseInt(limit) : undefined));
+    } catch (error) {
+      console.error("Error fetching resources:", error);
+      res.status(500).json({ error: "Failed to fetch resources" });
+    }
+  });
+
+  app.get("/api/resources/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const resource = await storage.getResource(req.params.id);
+      
+      if (!resource) {
+        return res.status(404).json({ error: "Resource not found" });
+      }
+
+      // Check if user owns the resource or if it's public
+      if (resource.createdBy !== userId && !resource.isPublic) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      // Log view analytics
+      await storage.createAnalyticsEvent({
+        userId,
+        resourceId: resource.id,
+        action: "viewed",
+      });
+
+      res.json(resource);
+    } catch (error) {
+      console.error("Error fetching resource:", error);
+      res.status(500).json({ error: "Failed to fetch resource" });
+    }
+  });
+
+  app.put("/api/resources/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const resource = await storage.getResource(req.params.id);
+      
+      if (!resource) {
+        return res.status(404).json({ error: "Resource not found" });
+      }
+
+      if (resource.createdBy !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const updates = insertResourceSchema.partial().parse(req.body);
+      const updatedResource = await storage.updateResource(req.params.id, updates);
+
+      res.json(updatedResource);
+    } catch (error) {
+      console.error("Error updating resource:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to update resource" });
+    }
+  });
+
+  app.delete("/api/resources/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const resource = await storage.getResource(req.params.id);
+      
+      if (!resource) {
+        return res.status(404).json({ error: "Resource not found" });
+      }
+
+      if (resource.createdBy !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      await storage.deleteResource(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting resource:", error);
+      res.status(500).json({ error: "Failed to delete resource" });
+    }
+  });
+
+  // Analytics endpoints
+  app.get("/api/analytics", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { timeframe = 'week' } = req.query;
+      
+      const analytics = await storage.getUserAnalytics(userId, timeframe);
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching analytics:", error);
+      res.status(500).json({ error: "Failed to fetch analytics" });
+    }
+  });
+
+  // Share resource endpoint
+  app.post("/api/resources/:id/share", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const resource = await storage.getResource(req.params.id);
+      
+      if (!resource) {
+        return res.status(404).json({ error: "Resource not found" });
+      }
+
+      if (resource.createdBy !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      // Make resource public
+      await storage.updateResource(req.params.id, { isPublic: true });
+
+      // Log share analytics
+      await storage.createAnalyticsEvent({
+        userId,
+        resourceId: resource.id,
+        action: "shared",
+      });
+
+      res.json({ success: true, shareUrl: `/shared/${resource.id}` });
+    } catch (error) {
+      console.error("Error sharing resource:", error);
+      res.status(500).json({ error: "Failed to share resource" });
+    }
+  });
+
+  // Enhance existing resource endpoint
+  app.post("/api/resources/:id/enhance", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { enhancementType } = req.body;
+      
+      const resource = await storage.getResource(req.params.id);
+      
+      if (!resource) {
+        return res.status(404).json({ error: "Resource not found" });
+      }
+
+      if (resource.createdBy !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const enhancedContent = await openaiService.enhanceExistingResource(
+        resource.content || "",
+        enhancementType
+      );
+
+      const updatedResource = await storage.updateResource(req.params.id, {
+        content: enhancedContent.content,
+        metadata: { ...(resource.metadata as object || {}), ...(enhancedContent.metadata as object || {}), enhanced: true },
+      });
+
+      res.json(updatedResource);
+    } catch (error) {
+      console.error("Error enhancing resource:", error);
+      res.status(500).json({ error: "Failed to enhance resource" });
+    }
+  });
+
+  // Upload and set ACL for file resources
+  app.put("/api/resources/:id/file", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { fileUrl } = req.body;
+      
+      if (!fileUrl) {
+        return res.status(400).json({ error: "fileUrl is required" });
+      }
+
+      const resource = await storage.getResource(req.params.id);
+      if (!resource) {
+        return res.status(404).json({ error: "Resource not found" });
+      }
+
+      if (resource.createdBy !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        fileUrl,
+        {
+          owner: userId,
+          visibility: resource.isPublic ? "public" : "private",
+        }
+      );
+
+      const updatedResource = await storage.updateResource(req.params.id, {
+        fileUrl: objectPath,
+      });
+
+      res.json({ objectPath, resource: updatedResource });
+    } catch (error) {
+      console.error("Error setting file:", error);
+      res.status(500).json({ error: "Failed to set file" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
