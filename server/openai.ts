@@ -248,6 +248,58 @@ Create questions that follow the exam board format and reflect current trends in
       throw new Error("Failed to generate predicted exam questions");
     }
   }
+
+  async chatAssistant(question: string, context?: string): Promise<string> {
+    const systemPrompt = `You are an AI teaching assistant for EduGen AI, a comprehensive educational resource platform. You help teachers with:
+
+- Using the platform features (presentations, worksheets, quizzes, exam papers, lesson plans)
+- Understanding UK curriculum standards and exam board requirements
+- Educational best practices and pedagogy
+- Resource creation and customization tips
+- Platform navigation and functionality
+
+Be helpful, concise, and educational. Always relate your answers to teaching and the platform's capabilities.
+
+Platform features include:
+- AI Resource Generator for creating curriculum-aligned materials
+- PowerPoint presentations with Do Now activities, guided practice, independent practice, and exit tickets
+- Differentiated worksheets with Bronze/Silver/Gold levels
+- Quiz builder with multiple question types
+- Exam paper generator following official formats
+- Lesson plan creator with UK framework
+- Resource library for organizing materials
+- Analytics to track usage and performance
+
+Exam boards supported: AQA, Edexcel, OCR, WJEC, CIE, IB
+Subjects: Mathematics, English, Science, Physics, Chemistry, Biology, History, Geography, Languages, Arts`;
+
+    try {
+      const response = await openai.chat.completions.create({
+        model: "gpt-5",
+        messages: [
+          {
+            role: "system",
+            content: systemPrompt
+          },
+          ...(context ? [{
+            role: "user" as const,
+            content: `Context: ${context}`
+          }] : []),
+          {
+            role: "user",
+            content: question
+          }
+        ],
+        temperature: 0.7,
+        max_tokens: 1000
+      });
+
+      return response.choices[0].message.content || "I apologize, but I couldn't process your question. Please try asking something else about using EduGen AI.";
+    } catch (error) {
+      console.error("OpenAI chat assistant error:", error);
+      throw new Error("Failed to get assistant response");
+    }
+  }
 }
 
 export const openaiService = new OpenAIService();

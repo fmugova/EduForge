@@ -14,6 +14,7 @@ import Quizzes from "@/pages/Quizzes";
 import Exams from "@/pages/Exams";
 import Analytics from "@/pages/Analytics";
 import NotFound from "@/pages/not-found";
+import ChatAssistant from "@/components/ChatAssistant";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -45,8 +46,20 @@ function App() {
       <TooltipProvider>
         <Toaster />
         <Router />
+        <AppWithAuth />
       </TooltipProvider>
     </QueryClientProvider>
+  );
+}
+
+function AppWithAuth() {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  return (
+    <>
+      {/* Show chat assistant only when authenticated */}
+      {!isLoading && isAuthenticated && <ChatAssistant />}
+    </>
   );
 }
 

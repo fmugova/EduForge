@@ -341,6 +341,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Chat Assistant endpoint
+  app.post("/api/chat", isAuthenticated, async (req: any, res) => {
+    try {
+      const { question, context } = req.body;
+      
+      if (!question || typeof question !== 'string') {
+        return res.status(400).json({ error: "Question is required" });
+      }
+
+      const response = await openaiService.chatAssistant(question, context);
+      res.json({ response });
+    } catch (error) {
+      console.error("Error with chat assistant:", error);
+      res.status(500).json({ error: "Failed to get assistant response" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
