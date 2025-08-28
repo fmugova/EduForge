@@ -14,6 +14,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql, count } from "drizzle-orm";
+import { getDemoResourcesByUser, getDemoAnalytics } from "./demoData";
 
 // Interface for storage operations
 export interface IStorage {
@@ -90,12 +91,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getResourcesByUser(userId: string, limit = 10): Promise<Resource[]> {
-    return await db
+    const userResources = await db
       .select()
       .from(resources)
       .where(eq(resources.createdBy, userId))
       .orderBy(desc(resources.createdAt))
       .limit(limit);
+    
+    // Return demo data if no user resources found
+    if (userResources.length === 0) {
+      return getDemoResourcesByUser(userId).slice(0, limit);
+    }
+    
+    return userResources;
   }
 
   async updateResource(id: string, updates: Partial<InsertResource>): Promise<Resource> {
@@ -128,11 +136,28 @@ export class DatabaseStorage implements IStorage {
     if (query.yearGroup) conditions.push(eq(resources.yearGroup, query.yearGroup as any));
     if (query.isPublic !== undefined) conditions.push(eq(resources.isPublic, query.isPublic));
 
-    return await db
+    const dbResources = await db
       .select()
       .from(resources)
       .where(conditions.length > 0 ? and(...conditions) : undefined)
       .orderBy(desc(resources.createdAt));
+    
+    // If no results and searching by userId, return demo data
+    if (dbResources.length === 0 && query.userId) {
+      const demoResources = getDemoResourcesByUser(query.userId);
+      
+      // Apply filters to demo data
+      return demoResources.filter(resource => {
+        if (query.subject && resource.subject !== query.subject) return false;
+        if (query.type && resource.type !== query.type) return false;
+        if (query.examBoard && resource.examBoard !== query.examBoard) return false;
+        if (query.yearGroup && resource.yearGroup !== query.yearGroup) return false;
+        if (query.isPublic !== undefined && resource.isPublic !== query.isPublic) return false;
+        return true;
+      });
+    }
+    
+    return dbResources;
   }
 
   // Generation history operations
@@ -182,6 +207,11 @@ export class DatabaseStorage implements IStorage {
           sql`${resources.createdAt} >= ${startDate}`
         )
       );
+
+    // If no data found, return demo analytics
+    if (resourcesCreatedResult.count === 0) {
+      return getDemoAnalytics();
+    }
 
     // Count generations used
     const [generationsUsedResult] = await db
