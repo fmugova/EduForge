@@ -11,72 +11,13 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DocumentExportService, type ExportResource } from "@/lib/documentExport";
 
 export default function ResourceLibrary() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const downloadResource = (resource: any) => {
-    // Create downloadable content from the resource
-    let content = `${resource.title}\n`;
-    content += `${'='.repeat(resource.title.length)}\n\n`;
-    content += `Subject: ${resource.subject || 'Not specified'}\n`;
-    content += `Type: ${resource.type.replace('_', ' ')}\n`;
-    content += `Created: ${new Date(resource.createdAt).toLocaleDateString()}\n`;
-    if (resource.examBoard) content += `Exam Board: ${resource.examBoard}\n`;
-    if (resource.yearGroup) content += `Year Group: ${resource.yearGroup}\n`;
-    if (resource.description) content += `Description: ${resource.description}\n`;
-    if (resource.topic) content += `Topic: ${resource.topic}\n`;
-    content += `\n${'-'.repeat(50)}\n\n`;
-    
-    // Add resource content if available
-    if (resource.content) {
-      try {
-        const parsedContent = typeof resource.content === 'string' ? JSON.parse(resource.content) : resource.content;
-        if (parsedContent.sections) {
-          parsedContent.sections.forEach((section: any, index: number) => {
-            content += `Section ${index + 1}: ${section.title || section.name || `Section ${index + 1}`}\n`;
-            content += `${'-'.repeat(30)}\n`;
-            if (section.content) content += `${section.content}\n\n`;
-            if (section.activities && section.activities.length > 0) {
-              content += `Activities:\n`;
-              section.activities.forEach((activity: any, actIndex: number) => {
-                content += `${actIndex + 1}. ${activity.title || activity.description || activity}\n`;
-              });
-              content += `\n`;
-            }
-          });
-        } else if (parsedContent.questions) {
-          content += `Questions:\n\n`;
-          parsedContent.questions.forEach((q: any, index: number) => {
-            content += `${index + 1}. ${q.question || q.text}\n`;
-            if (q.options) {
-              q.options.forEach((opt: any, optIndex: number) => {
-                content += `   ${String.fromCharCode(97 + optIndex)}) ${opt}\n`;
-              });
-            }
-            if (q.answer) content += `   Answer: ${q.answer}\n`;
-            content += `\n`;
-          });
-        } else {
-          content += JSON.stringify(parsedContent, null, 2);
-        }
-      } catch (e) {
-        content += resource.content;
-      }
-    }
-    
-    // Create and download file
-    const blob = new Blob([content], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${resource.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState({
     subject: "all",
@@ -490,15 +431,32 @@ export default function ResourceLibrary() {
                       </div>
                       
                       <div className="flex gap-2">
-                        <Button 
-                          size="sm" 
-                          variant="outline"
-                          onClick={() => downloadResource(resource)}
-                          data-testid={`button-download-${resource.id}`}
-                          title="Download resource as document"
-                        >
-                          <i className="fas fa-download"></i>
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              data-testid={`button-download-${resource.id}`}
+                              title="Download resource"
+                            >
+                              <i className="fas fa-download"></i>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => DocumentExportService.exportToPDF(resource as ExportResource)}>
+                              <i className="fas fa-file-pdf mr-2 text-red-600"></i>
+                              Download as PDF
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => DocumentExportService.exportToWord(resource as ExportResource)}>
+                              <i className="fas fa-file-word mr-2 text-blue-600"></i>
+                              Download as Word
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => DocumentExportService.exportToPowerPoint(resource as ExportResource)}>
+                              <i className="fas fa-file-powerpoint mr-2 text-orange-600"></i>
+                              Download as PowerPoint
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                         <Button 
                           size="sm" 
                           variant="outline"
