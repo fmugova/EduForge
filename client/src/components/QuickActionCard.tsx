@@ -37,18 +37,18 @@ export default function QuickActionCard({
 
   return (
     <Card className="hover:shadow-md transition-shadow" data-testid={testId}>
-      <CardContent className="p-6">
-        <div className="flex items-center space-x-4 mb-4">
-          <div className={cn("w-12 h-12 rounded-lg flex items-center justify-center", colorClasses[color])}>
+      <CardContent className="p-6 flex flex-col h-full">
+        <div className="flex items-start space-x-4 mb-4 flex-1">
+          <div className={cn("w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0", colorClasses[color])}>
             <i className={`${icon} text-xl`}></i>
           </div>
-          <div>
-            <h3 className="font-semibold text-foreground">{title}</h3>
-            <p className="text-sm text-muted-foreground">{description}</p>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold text-foreground mb-1">{title}</h3>
+            <p className="text-sm text-muted-foreground leading-tight">{description}</p>
           </div>
         </div>
         <Button 
-          className={cn("w-full", buttonColorClasses[color])} 
+          className={cn("w-full mt-auto", buttonColorClasses[color])} 
           onClick={onClick}
           data-testid={`button-${title.toLowerCase().replace(/\s+/g, '-')}`}
         >

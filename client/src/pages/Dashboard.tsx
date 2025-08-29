@@ -324,12 +324,14 @@ export default function Dashboard() {
                     maxFileSize={10485760} // 10MB
                     onGetUploadParameters={handleFileUpload}
                     onComplete={handleUploadComplete}
-                    buttonClassName="w-full border-2 border-dashed border-border rounded-lg p-6 text-center hover:bg-muted transition-colors"
+                    buttonClassName="w-full border-2 border-dashed border-border rounded-lg p-8 text-center hover:bg-muted transition-colors min-h-[120px] flex items-center justify-center"
                   >
-                    <div className="text-center">
-                      <i className="fas fa-upload text-muted-foreground text-2xl mb-2"></i>
-                      <p className="text-sm text-muted-foreground mb-2">Drag files here or click to upload</p>
-                      <span className="text-primary hover:text-primary/80 text-sm font-medium">Browse Files</span>
+                    <div className="text-center space-y-2">
+                      <i className="fas fa-upload text-muted-foreground text-3xl"></i>
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-1">Drag files here or click to upload</p>
+                        <span className="text-primary hover:text-primary/80 text-sm font-medium">Browse Files</span>
+                      </div>
                     </div>
                   </ObjectUploader>
                   
