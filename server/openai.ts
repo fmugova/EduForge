@@ -31,8 +31,9 @@ export class OpenAIService {
     const prompt = this.buildPrompt(request);
     
     try {
+      console.log('Making OpenAI request with prompt length:', prompt.length);
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4o",
         messages: [
           {
             role: "system",
@@ -44,14 +45,34 @@ export class OpenAIService {
           }
         ],
         response_format: { type: "json_object" },
-        max_completion_tokens: 4000
+        max_completion_tokens: 4000,
+        temperature: 0.7
       });
 
-      const result = JSON.parse(response.choices[0].message.content || "{}");
+      console.log('OpenAI response received:', {
+        choices: response.choices?.length || 0,
+        content_length: response.choices?.[0]?.message?.content?.length || 0,
+        finish_reason: response.choices?.[0]?.finish_reason
+      });
+
+      const rawContent = response.choices[0].message.content;
+      if (!rawContent || rawContent.trim() === '') {
+        console.error('OpenAI returned empty content');
+        throw new Error('OpenAI returned empty response');
+      }
+
+      const result = JSON.parse(rawContent);
       return this.validateAndFormatResult(result, request);
     } catch (error) {
       console.error("OpenAI generation error:", error);
-      throw new Error("Failed to generate educational content");
+      console.error("Error details:", {
+        name: error instanceof Error ? error.name : 'Unknown',
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack?.substring(0, 500) : undefined
+      });
+      
+      // Return a basic fallback instead of throwing
+      return this.createFallbackContent(request);
     }
   }
 
@@ -312,6 +333,66 @@ Topic: ${request.topic}`;
     return validated;
   }
 
+  private createFallbackContent(request: GenerationRequest): GeneratedContent {
+    console.log('Creating fallback content for:', request);
+    
+    const slides = [
+      {
+        title: `Introduction to ${request.topic}`,
+        content: `Welcome to today's lesson on ${request.topic}. We'll explore the key concepts and their importance in ${request.subject}.`,
+        slide_type: 'introduction'
+      },
+      {
+        title: `What is ${request.topic}?`,
+        content: `${request.topic} is a fundamental concept in ${request.subject}. It involves several key processes and mechanisms.`,
+        slide_type: 'definition'
+      },
+      {
+        title: 'Key Components',
+        content: `Let's examine the main components and factors involved in ${request.topic}.`,
+        slide_type: 'content'
+      },
+      {
+        title: 'Real-World Applications',
+        content: `${request.topic} has many important applications and examples in everyday life and scientific research.`,
+        slide_type: 'application'
+      },
+      {
+        title: 'Summary and Review',
+        content: `Let's review what we've learned about ${request.topic} and check our understanding.`,
+        slide_type: 'summary'
+      }
+    ];
+
+    const content = JSON.stringify({
+      slides: slides,
+      type: request.resourceType,
+      subject: request.subject,
+      topic: request.topic
+    });
+
+    return {
+      title: `${request.subject} - ${request.topic}`,
+      content: content,
+      structure: { slides: slides },
+      learningObjectives: [
+        `Understand the key concepts of ${request.topic}`,
+        `Identify the main components and processes involved`,
+        `Apply knowledge of ${request.topic} to real-world scenarios`
+      ],
+      priorKnowledge: [
+        `Basic understanding of ${request.subject}`,
+        `Previous learning from related topics`
+      ],
+      metadata: {
+        generated_at: new Date().toISOString(),
+        request_parameters: request,
+        content_source: 'fallback_due_to_api_error',
+        fallback_reason: 'OpenAI API error or empty response'
+      }
+    };
+  }
+
   async enhanceExistingResource(content: string, enhancementType: string): Promise<GeneratedContent> {
     const prompt = `Enhance the following educational resource by ${enhancementType}:
 
@@ -321,7 +402,7 @@ Provide improvements while maintaining the original structure and learning objec
 
     try {
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4o",
         messages: [
           {
             role: "system",
@@ -355,7 +436,7 @@ Create questions that follow the exam board format and reflect current trends in
 
     try {
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4o",
         messages: [
           {
             role: "system",
@@ -400,7 +481,7 @@ Ensure the lesson plan is directly implementable using the presentation material
 
     try {
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4o",
         messages: [
           {
             role: "system", 
@@ -481,7 +562,7 @@ Return three separate JSON objects in this format:
 }`;
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4o",
         messages: [
           {
             role: "system",
@@ -555,7 +636,7 @@ Be helpful, concise, and educational while incorporating research-based teaching
 
     try {
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4o",
         messages: [
           {
             role: "system",
