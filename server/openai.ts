@@ -44,7 +44,6 @@ export class OpenAIService {
           }
         ],
         response_format: { type: "json_object" },
-        temperature: 0.7,
         max_completion_tokens: 4000
       });
 
@@ -264,7 +263,6 @@ Provide improvements while maintaining the original structure and learning objec
           }
         ],
         response_format: { type: "json_object" },
-        temperature: 0.5,
         max_completion_tokens: 3000
       });
 
@@ -299,7 +297,6 @@ Create questions that follow the exam board format and reflect current trends in
           }
         ],
         response_format: { type: "json_object" },
-        temperature: 0.6,
         max_completion_tokens: 3000
       });
 
@@ -345,7 +342,6 @@ Ensure the lesson plan is directly implementable using the presentation material
           }
         ],
         response_format: { type: "json_object" },
-        temperature: 0.6,
         max_completion_tokens: 4000
       });
 
@@ -427,7 +423,6 @@ Return three separate JSON objects in this format:
           }
         ],
         response_format: { type: "json_object" },
-        temperature: 0.7,
         max_completion_tokens: 6000
       });
 
@@ -505,7 +500,6 @@ Be helpful, concise, and educational while incorporating research-based teaching
             content: question
           }
         ],
-        temperature: 0.7,
         max_completion_tokens: 1000
       });
 
