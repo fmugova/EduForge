@@ -363,6 +363,99 @@ Ensure the lesson plan is directly implementable using the presentation material
     }
   }
 
+  async generateDifferentiatedVersions(originalResource: any): Promise<{ foundation: GeneratedContent, core: GeneratedContent, extension: GeneratedContent }> {
+    const differentiationPrompt = `Create three differentiated versions of this ${originalResource.type} for different ability levels:
+
+ORIGINAL RESOURCE:
+Title: ${originalResource.title}
+Subject: ${originalResource.subject}
+Year Group: ${originalResource.yearGroup}
+Topic: ${originalResource.topic}
+Content: ${JSON.stringify(originalResource.content, null, 2)}
+
+Create three versions following SEND and inclusion best practices:
+
+1. **FOUNDATION** (Entry Level/Below Expected):
+   - Simplified vocabulary and shorter sentences
+   - Visual aids and scaffolding support
+   - Step-by-step guidance with more structure
+   - Reduced cognitive load
+   - Clear success criteria
+   - Additional worked examples
+
+2. **CORE** (Expected Level):
+   - Standard curriculum expectations
+   - Balanced challenge and support
+   - Independent work with some guidance
+   - Core knowledge and skills focus
+
+3. **EXTENSION** (Above Expected/Greater Depth):
+   - More complex vocabulary and concepts
+   - Higher-order thinking challenges
+   - Independent research opportunities
+   - Cross-curricular connections
+   - Open-ended tasks
+   - Leadership and peer support roles
+
+Each version should maintain the same learning objectives but adapt the delivery and complexity. Ensure all versions are engaging and avoid making foundation work seem 'easy' or extension work intimidating.`;
+
+    try {
+      const systemPrompt = this.getSystemPrompt(originalResource.type) + `
+
+For differentiation, focus on:
+- **Foundation**: Maximum scaffolding, visual supports, simplified language
+- **Core**: Standard expectations with balanced support
+- **Extension**: Greater depth, complexity, and independence
+
+Return three separate JSON objects in this format:
+{
+  "foundation": { "title": "...", "content": "...", "structure": {...}, "learningObjectives": [...], "priorKnowledge": [...], "metadata": {...} },
+  "core": { "title": "...", "content": "...", "structure": {...}, "learningObjectives": [...], "priorKnowledge": [...], "metadata": {...} },
+  "extension": { "title": "...", "content": "...", "structure": {...}, "learningObjectives": [...], "priorKnowledge": [...], "metadata": {...} }
+}`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-5",
+        messages: [
+          {
+            role: "system",
+            content: systemPrompt
+          },
+          {
+            role: "user",
+            content: differentiationPrompt
+          }
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.7,
+        max_tokens: 6000
+      });
+
+      const result = JSON.parse(response.choices[0].message.content || "{}");
+      
+      return {
+        foundation: this.validateAndFormatResult(result.foundation, { 
+          ...originalResource, 
+          resourceType: originalResource.type,
+          additionalRequirements: "Foundation level differentiation"
+        }),
+        core: this.validateAndFormatResult(result.core, { 
+          ...originalResource, 
+          resourceType: originalResource.type,
+          additionalRequirements: "Core level differentiation"
+        }),
+        extension: this.validateAndFormatResult(result.extension, { 
+          ...originalResource, 
+          resourceType: originalResource.type,
+          additionalRequirements: "Extension level differentiation"
+        })
+      };
+    } catch (error) {
+      console.error("OpenAI differentiation error:", error);
+      throw new Error("Failed to generate differentiated versions");
+    }
+  }
+
   async chatAssistant(question: string, context?: string): Promise<string> {
     const systemPrompt = `You are an AI teaching assistant for EduGen AI, incorporating evidence-based pedagogical principles from cognitive science and educational research, particularly The Science Teacher framework. You help teachers with:
 

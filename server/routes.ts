@@ -128,6 +128,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Generate differentiated versions of a resource
+  app.post("/api/generate/differentiate", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { resourceId } = req.body;
+      
+      if (!resourceId) {
+        return res.status(400).json({ error: "Resource ID is required" });
+      }
+
+      // Get the original resource
+      const originalResource = await storage.getResource(resourceId);
+      if (!originalResource) {
+        return res.status(404).json({ error: "Resource not found" });
+      }
+
+      // Check if user owns the resource
+      if (originalResource.createdBy !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const startTime = Date.now();
+
+      // Generate differentiated versions
+      const differentiatedVersions = await openaiService.generateDifferentiatedVersions(originalResource);
+      
+      const generationTime = Date.now() - startTime;
+
+      // Save all three differentiated versions
+      const savedVersions: any = {};
+      
+      for (const [level, content] of Object.entries(differentiatedVersions)) {
+        const savedResource = await storage.createResource({
+          title: `${originalResource.title} (${level.charAt(0).toUpperCase() + level.slice(1)})`,
+          description: `${level.charAt(0).toUpperCase() + level.slice(1)} level version of: ${originalResource.title}`,
+          content: content.content,
+          type: originalResource.type,
+          subject: originalResource.subject,
+          examBoard: originalResource.examBoard,
+          yearGroup: originalResource.yearGroup,
+          topic: originalResource.topic,
+          learningObjectives: content.learningObjectives,
+          priorKnowledge: content.priorKnowledge,
+          metadata: {
+            ...content.metadata,
+            differentiationLevel: level,
+            originalResourceId: resourceId,
+            generationDate: new Date().toISOString()
+          },
+          createdBy: userId
+        });
+
+        savedVersions[level] = savedResource;
+
+        // Log generation history for each version
+        await storage.createGenerationHistory({
+          resourceId: savedResource.id,
+          prompt: `Generate ${level} level differentiated version of: ${originalResource.title}`,
+          parameters: { 
+            originalResourceId: resourceId, 
+            differentiationLevel: level
+          },
+          generationTime: generationTime / 3, // Split time across three generations
+          userId,
+        });
+
+        // Log analytics event
+        await storage.createAnalyticsEvent({
+          userId,
+          resourceId: savedResource.id,
+          action: "created",
+          metadata: { 
+            type: originalResource.type, 
+            subject: originalResource.subject,
+            differentiationLevel: level,
+            generatedFrom: "differentiation"
+          },
+        });
+      }
+
+      res.json({ resources: savedVersions, generated: true });
+    } catch (error) {
+      console.error("Differentiation generation error:", error);
+      res.status(500).json({ error: "Failed to generate differentiated versions" });
+    }
+  });
+
   // Generate lesson plan from presentation
   app.post("/api/generate/lesson-from-presentation", isAuthenticated, async (req, res) => {
     try {

@@ -118,6 +118,51 @@ export default function ResourceLibrary() {
     },
   });
 
+  const differentiateResourceMutation = useMutation({
+    mutationFn: async (resourceId: string) => {
+      const response = await apiRequest("POST", "/api/generate/differentiate", {
+        resourceId
+      });
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      if (isUnauthorizedError(data)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Differentiated Versions Created",
+        description: "Foundation, Core, and Extension versions have been generated for all ability levels",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/resources"] });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Differentiation Failed",
+        description: error.message || "Failed to generate differentiated versions",
+        variant: "destructive",
+      });
+    },
+  });
+
   const filteredResources = (resources as any[]).filter((resource: any) => {
     const matchesSearch = resource.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          resource.topic?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -317,6 +362,15 @@ export default function ResourceLibrary() {
                           Public
                         </Badge>
                       )}
+                      {resource.metadata?.differentiationLevel && (
+                        <Badge className={`text-xs ${
+                          resource.metadata.differentiationLevel === 'foundation' ? 'bg-blue-100 text-blue-800' :
+                          resource.metadata.differentiationLevel === 'core' ? 'bg-orange-100 text-orange-800' :
+                          'bg-purple-100 text-purple-800'
+                        }`}>
+                          {resource.metadata.differentiationLevel.charAt(0).toUpperCase() + resource.metadata.differentiationLevel.slice(1)}
+                        </Badge>
+                      )}
                     </div>
                   </CardHeader>
                   <CardContent>
@@ -360,6 +414,17 @@ export default function ResourceLibrary() {
                             Lesson Plan
                           </Button>
                         )}
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => differentiateResourceMutation.mutate(resource.id)}
+                          disabled={differentiateResourceMutation.isPending}
+                          data-testid={`button-differentiate-${resource.id}`}
+                          title="Generate Foundation, Core, and Extension versions for all ability levels"
+                        >
+                          <i className="fas fa-layer-group mr-1"></i>
+                          Differentiate
+                        </Button>
                       </div>
                       
                       <div className="flex gap-2">
