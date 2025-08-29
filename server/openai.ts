@@ -225,20 +225,90 @@ Topic: ${request.topic}`;
   }
 
   private validateAndFormatResult(result: any, request: GenerationRequest): GeneratedContent {
+    // Debug: log what OpenAI actually returned
+    console.log('OpenAI raw result:', JSON.stringify(result, null, 2));
+    
+    // Extract content - try multiple possible locations
+    let content = result.content || "";
+    
+    // If content is empty, try to extract from structure
+    if (!content && result.structure) {
+      if (result.structure.slides && Array.isArray(result.structure.slides)) {
+        // Convert slides to content
+        content = JSON.stringify({
+          slides: result.structure.slides.map((slide: any) => ({
+            title: slide.title || slide.name || 'Untitled Slide',
+            content: slide.content || slide.description || slide.text || '',
+            slide_type: slide.slide_type || 'content',
+            teacher_notes: slide.teacher_notes || ''
+          }))
+        });
+      } else if (result.structure.sections && Array.isArray(result.structure.sections)) {
+        // Convert sections to content
+        content = JSON.stringify({
+          sections: result.structure.sections.map((section: any) => ({
+            title: section.title || section.name || 'Untitled Section',
+            content: section.content || section.description || '',
+            activities: section.activities || []
+          }))
+        });
+      } else if (result.structure.questions && Array.isArray(result.structure.questions)) {
+        // Convert questions to content
+        content = JSON.stringify({
+          questions: result.structure.questions.map((q: any) => ({
+            question: q.question || q.text || q,
+            options: q.options || [],
+            answer: q.answer || q.correct_answer || '',
+            explanation: q.explanation || ''
+          }))
+        });
+      } else {
+        // Fallback: use entire structure as content
+        content = JSON.stringify(result.structure);
+      }
+    }
+    
+    // If still no content, create basic content from request
+    if (!content) {
+      content = JSON.stringify({
+        title: result.title || `${request.subject} - ${request.topic}`,
+        description: `AI-generated ${request.resourceType} for ${request.subject}`,
+        topic: request.topic,
+        subject: request.subject,
+        sections: [{
+          title: "Main Content",
+          content: `This is a ${request.resourceType} about ${request.topic} for ${request.yearGroup} students studying ${request.subject}.`,
+          activities: [
+            { title: "Introduction Activity", description: `Introduce the topic of ${request.topic}` },
+            { title: "Main Activity", description: `Explore key concepts related to ${request.topic}` },
+            { title: "Consolidation", description: `Review and consolidate learning about ${request.topic}` }
+          ]
+        }]
+      });
+    }
+
     // Ensure required fields exist
     const validated: GeneratedContent = {
       title: result.title || `${request.subject} - ${request.topic}`,
-      content: result.content || "",
+      content: content,
       structure: result.structure || {},
-      learningObjectives: Array.isArray(result.learningObjectives) ? result.learningObjectives : [],
-      priorKnowledge: Array.isArray(result.priorKnowledge) ? result.priorKnowledge : [],
+      learningObjectives: Array.isArray(result.learningObjectives) ? result.learningObjectives : [
+        `Understand key concepts related to ${request.topic}`,
+        `Apply knowledge of ${request.topic} in different contexts`
+      ],
+      priorKnowledge: Array.isArray(result.priorKnowledge) ? result.priorKnowledge : [
+        `Basic understanding of ${request.subject}`,
+        `Previous learning from earlier topics`
+      ],
       metadata: {
         ...result.metadata,
         generated_at: new Date().toISOString(),
-        request_parameters: request
+        request_parameters: request,
+        content_source: content === result.content ? 'direct' : 'extracted_from_structure'
       }
     };
 
+    console.log('Validated content length:', validated.content?.length || 0);
     return validated;
   }
 

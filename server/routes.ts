@@ -81,7 +81,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const startTime = Date.now();
       
       // Generate content with OpenAI
+      console.log('Generating resource for:', validatedData);
       const generatedContent = await openaiService.generateEducationalResource(validatedData);
+      console.log('Generated content preview:', {
+        title: generatedContent.title,
+        contentLength: generatedContent.content?.length || 0,
+        hasStructure: !!generatedContent.structure,
+        learningObjectives: generatedContent.learningObjectives?.length || 0
+      });
       
       const generationTime = Date.now() - startTime;
       

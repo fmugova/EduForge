@@ -67,6 +67,241 @@ export function downloadAsText(resource: any) {
   }
 }
 
+// Simple Word document download 
+export async function downloadAsWord(resource: any) {
+  try {
+    const { Document, Packer, Paragraph, TextRun, HeadingLevel } = await import('docx');
+    
+    const doc = new Document({
+      sections: [{
+        properties: {},
+        children: [
+          // Title
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: resource.title,
+                bold: true,
+                size: 32
+              })
+            ],
+            heading: HeadingLevel.HEADING_1
+          }),
+          
+          // Metadata
+          new Paragraph({ text: `Subject: ${resource.subject || 'Not specified'}` }),
+          new Paragraph({ text: `Exam Board: ${resource.examBoard || 'Not specified'}` }),
+          new Paragraph({ text: `Year Group: ${resource.yearGroup || 'Not specified'}` }),
+          new Paragraph({ text: `Type: ${resource.type.replace('_', ' ')}` }),
+          new Paragraph({ text: `Created: ${new Date(resource.createdAt).toLocaleDateString()}` }),
+          new Paragraph({ text: '' }), // Empty line
+          
+          // Content
+          ...(resource.content ? parseContentForWord(resource.content) : [
+            new Paragraph({ 
+              children: [
+                new TextRun({
+                  text: 'No content available for this resource.',
+                  italics: true
+                })
+              ]
+            })
+          ])
+        ]
+      }]
+    });
+    
+    const blob = await Packer.toBlob(doc);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${resource.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.docx`;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    console.log('Word download initiated for:', resource.title);
+    return true;
+  } catch (error) {
+    console.error('Word download failed:', error);
+    return false;
+  }
+}
+
+// Simple PowerPoint download
+export async function downloadAsPowerPoint(resource: any) {
+  try {
+    const PptxGenJS = (await import('pptxgenjs')).default;
+    const pptx = new PptxGenJS();
+    
+    // Title slide
+    const titleSlide = pptx.addSlide();
+    titleSlide.addText(resource.title, {
+      x: 0.5, y: 2, w: 9, h: 1.5,
+      fontSize: 32, bold: true, align: 'center'
+    });
+    titleSlide.addText([
+      `Subject: ${resource.subject || 'Not specified'}`,
+      `Exam Board: ${resource.examBoard || 'Not specified'}`,
+      `Year Group: ${resource.yearGroup || 'Not specified'}`,
+      `Created: ${new Date(resource.createdAt).toLocaleDateString()}`
+    ].join('\n'), {
+      x: 1, y: 4, w: 8, h: 2,
+      fontSize: 16, align: 'center'
+    });
+    
+    if (resource.content) {
+      try {
+        const parsedContent = typeof resource.content === 'string' ? JSON.parse(resource.content) : resource.content;
+        
+        if (parsedContent.slides && Array.isArray(parsedContent.slides)) {
+          parsedContent.slides.forEach((slide: any) => {
+            const pptSlide = pptx.addSlide();
+            pptSlide.addText(slide.title || 'Slide', {
+              x: 0.5, y: 0.5, w: 9, h: 1,
+              fontSize: 24, bold: true
+            });
+            if (slide.content) {
+              pptSlide.addText(slide.content, {
+                x: 0.5, y: 1.5, w: 9, h: 5,
+                fontSize: 16
+              });
+            }
+          });
+        } else if (parsedContent.sections && Array.isArray(parsedContent.sections)) {
+          parsedContent.sections.forEach((section: any) => {
+            const sectionSlide = pptx.addSlide();
+            sectionSlide.addText(section.title || section.name || 'Section', {
+              x: 0.5, y: 0.5, w: 9, h: 1,
+              fontSize: 24, bold: true
+            });
+            if (section.content) {
+              sectionSlide.addText(section.content, {
+                x: 0.5, y: 1.5, w: 9, h: 5,
+                fontSize: 16
+              });
+            }
+          });
+        } else if (parsedContent.questions && Array.isArray(parsedContent.questions)) {
+          parsedContent.questions.forEach((q: any, index: number) => {
+            const qSlide = pptx.addSlide();
+            qSlide.addText(`Question ${index + 1}`, {
+              x: 0.5, y: 0.5, w: 9, h: 1,
+              fontSize: 24, bold: true
+            });
+            qSlide.addText(q.question || q.text || q, {
+              x: 0.5, y: 1.5, w: 9, h: 2,
+              fontSize: 18
+            });
+            
+            if (q.options && Array.isArray(q.options)) {
+              const optionsText = q.options.map((opt: any, idx: number) => 
+                `${String.fromCharCode(97 + idx)}) ${opt}`
+              ).join('\n');
+              qSlide.addText(optionsText, {
+                x: 0.5, y: 3.5, w: 9, h: 3,
+                fontSize: 16
+              });
+            }
+          });
+        }
+      } catch (e) {
+        console.warn('Could not parse content for PowerPoint');
+        const contentSlide = pptx.addSlide();
+        contentSlide.addText('Content', {
+          x: 0.5, y: 0.5, w: 9, h: 1,
+          fontSize: 24, bold: true
+        });
+        contentSlide.addText(resource.content.toString(), {
+          x: 0.5, y: 1.5, w: 9, h: 5,
+          fontSize: 14
+        });
+      }
+    } else {
+      const noContentSlide = pptx.addSlide();
+      noContentSlide.addText('No Content Available', {
+        x: 0.5, y: 3, w: 9, h: 1,
+        fontSize: 24, color: '999999', align: 'center'
+      });
+    }
+    
+    const filename = `${resource.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.pptx`;
+    await pptx.writeFile({ fileName: filename });
+    
+    console.log('PowerPoint download initiated for:', resource.title);
+    return true;
+  } catch (error) {
+    console.error('PowerPoint download failed:', error);
+    return false;
+  }
+}
+
+function parseContentForWord(content: string) {
+  const { Paragraph, TextRun, HeadingLevel } = require('docx');
+  
+  try {
+    const parsedContent = typeof content === 'string' ? JSON.parse(content) : content;
+    const paragraphs = [];
+    
+    if (parsedContent.sections && Array.isArray(parsedContent.sections)) {
+      parsedContent.sections.forEach((section: any, index: number) => {
+        paragraphs.push(new Paragraph({
+          children: [new TextRun({ text: section.title || `Section ${index + 1}`, bold: true, size: 24 })],
+          heading: HeadingLevel.HEADING_2
+        }));
+        
+        if (section.content) {
+          paragraphs.push(new Paragraph({ text: section.content }));
+        }
+        
+        if (section.activities && Array.isArray(section.activities)) {
+          paragraphs.push(new Paragraph({ 
+            children: [new TextRun({ text: 'Activities:', bold: true })]
+          }));
+          section.activities.forEach((activity: any, actIndex: number) => {
+            paragraphs.push(new Paragraph({ 
+              text: `${actIndex + 1}. ${activity.title || activity.description || activity}`
+            }));
+          });
+        }
+        paragraphs.push(new Paragraph({ text: '' })); // Empty line
+      });
+    } else if (parsedContent.questions && Array.isArray(parsedContent.questions)) {
+      paragraphs.push(new Paragraph({
+        children: [new TextRun({ text: 'Questions', bold: true, size: 24 })],
+        heading: HeadingLevel.HEADING_2
+      }));
+      
+      parsedContent.questions.forEach((q: any, index: number) => {
+        paragraphs.push(new Paragraph({
+          children: [new TextRun({ text: `${index + 1}. ${q.question || q.text || q}`, bold: true })]
+        }));
+        
+        if (q.options && Array.isArray(q.options)) {
+          q.options.forEach((opt: any, optIndex: number) => {
+            paragraphs.push(new Paragraph({
+              text: `   ${String.fromCharCode(97 + optIndex)}) ${opt}`
+            }));
+          });
+        }
+        
+        if (q.answer) {
+          paragraphs.push(new Paragraph({
+            children: [new TextRun({ text: `   Answer: ${q.answer}`, italics: true })]
+          }));
+        }
+        paragraphs.push(new Paragraph({ text: '' })); // Empty line
+      });
+    }
+    
+    return paragraphs.length > 0 ? paragraphs : [new Paragraph({ text: content })];
+  } catch (e) {
+    return [new Paragraph({ text: content })];
+  }
+}
+
 // Simple PDF download using jsPDF only
 export async function downloadAsPDF(resource: any) {
   try {

@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { downloadAsText, downloadAsPDF } from "@/lib/simpleDownload";
+import { downloadAsText, downloadAsPDF, downloadAsWord, downloadAsPowerPoint } from "@/lib/simpleDownload";
 
 export default function ResourceLibrary() {
   const { toast } = useToast();
@@ -444,16 +444,19 @@ export default function ResourceLibrary() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => downloadAsPDF(resource)}>
-                              <i className="fas fa-file-pdf mr-2 text-red-600"></i>
-                              Download as PDF
+                              📄 Download as PDF
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadAsWord(resource)}>
+                              📝 Download as Word
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadAsPowerPoint(resource)}>
+                              📊 Download as PowerPoint
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => downloadAsText(resource)}>
-                              <i className="fas fa-file-alt mr-2 text-blue-600"></i>
-                              Download as Text
+                              📋 Download as Text
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => { console.log('Resource data:', resource); alert('Resource content logged to console'); }}>
-                              <i className="fas fa-info mr-2 text-green-600"></i>
-                              Debug Resource
+                              🔍 Debug Resource
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>

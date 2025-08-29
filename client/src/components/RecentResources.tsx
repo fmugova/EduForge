@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { downloadAsText, downloadAsPDF } from "@/lib/simpleDownload";
+import { downloadAsText, downloadAsPDF, downloadAsWord, downloadAsPowerPoint } from "@/lib/simpleDownload";
 
 export default function RecentResources() {
   const { data: resources = [], isLoading } = useQuery({
@@ -116,8 +116,14 @@ export default function RecentResources() {
                       <DropdownMenuItem onClick={() => downloadAsPDF(resource)}>
                         📄 Download as PDF
                       </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => downloadAsWord(resource)}>
+                        📝 Download as Word
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => downloadAsPowerPoint(resource)}>
+                        📊 Download as PowerPoint
+                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => downloadAsText(resource)}>
-                        📝 Download as Text
+                        📋 Download as Text
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => { console.log('Resource data:', resource); alert('Resource content available in console'); }}>
                         🔍 Debug Resource
