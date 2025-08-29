@@ -73,6 +73,51 @@ export default function ResourceLibrary() {
     },
   });
 
+  const generateLessonPlanMutation = useMutation({
+    mutationFn: async (presentationId: string) => {
+      const response = await apiRequest("POST", "/api/generate/lesson-from-presentation", {
+        presentationId
+      });
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      if (isUnauthorizedError(data)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Lesson Plan Generated",
+        description: "A new lesson plan has been created based on your presentation",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/resources"] });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Generation Failed",
+        description: error.message || "Failed to generate lesson plan from presentation",
+        variant: "destructive",
+      });
+    },
+  });
+
   const filteredResources = (resources as any[]).filter((resource: any) => {
     const matchesSearch = resource.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          resource.topic?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -287,7 +332,7 @@ export default function ResourceLibrary() {
                     </div>
                     
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 flex-wrap">
                         <Button size="sm" variant="outline" data-testid={`button-view-${resource.id}`}>
                           <i className="fas fa-eye mr-1"></i>
                           View
@@ -302,6 +347,19 @@ export default function ResourceLibrary() {
                           <i className="fas fa-share mr-1"></i>
                           Share
                         </Button>
+                        {resource.type === 'presentation' && (
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => generateLessonPlanMutation.mutate(resource.id)}
+                            disabled={generateLessonPlanMutation.isPending}
+                            data-testid={`button-generate-lesson-${resource.id}`}
+                            title="Generate lesson plan from this presentation"
+                          >
+                            <i className="fas fa-clipboard-list mr-1"></i>
+                            Lesson Plan
+                          </Button>
+                        )}
                       </div>
                       
                       <div className="flex gap-2">

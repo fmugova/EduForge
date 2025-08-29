@@ -86,17 +86,36 @@ Always respond with valid JSON in this format:
 
 For presentations, structure should include:
 - slide_count: number
-- slides: array of slide objects with title, content, slide_type
+- slides: array of slide objects with title, content, slide_type, teacher_notes
 - quick_do_now: diagnostic prior knowledge starter (3-5 mins)
 - misconception_check: identify and address common errors
 - big_ideas_focus: connect to overarching concepts
+- progress_checks: interactive multiple choice and true/false questions for whiteboard activities throughout presentation
+- teacher_modelling: detailed guidance on how to demonstrate concepts and thinking processes
 - guided_practice: structured practice with immediate feedback
 - independent_practice: differentiated solo activities allowing productive struggle  
 - oracy_opportunities: discussion and argumentation points
-- check_understanding: regular assessment checkpoints
+- check_understanding: regular assessment checkpoints with interactive questions
 - exit_ticket: consolidation and metacognitive reflection
+- teacher_exposition: detailed commentary and guidance for non-specialist teachers
+- specialist_notes: subject-specific pedagogical content knowledge for each slide
 
-Follow the Quick Do Now → Prior Knowledge Check → Direct Instruction → Guided Practice → Check Understanding → Independent Practice → Scientific Discussion → Exit Ticket format using cognitive science principles.`,
+Each slide should include:
+- Main content for students
+- Detailed teacher notes with exposition guidance
+- Suggested teacher dialogue and questioning
+- Common misconceptions to address
+- Interactive elements (progress check questions where appropriate)
+- Differentiation suggestions
+- Equipment/resources needed for that slide
+
+Progress checks should be strategically placed every 3-4 slides and include:
+- Multiple choice questions (4 options) suitable for interactive whiteboards
+- True/false questions with explanatory feedback
+- Quick diagnostic questions to check understanding
+- Misconception-revealing questions
+
+Follow the Quick Do Now → Prior Knowledge Check → Direct Instruction (with progress checks) → Guided Practice → Check Understanding → Independent Practice → Scientific Discussion → Exit Ticket format using cognitive science principles.`,
 
       worksheet: `${basePrompt}
 
@@ -288,6 +307,59 @@ Create questions that follow the exam board format and reflect current trends in
     } catch (error) {
       console.error("OpenAI prediction error:", error);
       throw new Error("Failed to generate predicted exam questions");
+    }
+  }
+
+  async generateLessonPlanFromPresentation(presentationData: any, examBoardSpecs?: string): Promise<GeneratedContent> {
+    const prompt = `Create a detailed lesson plan based on the following presentation data:
+
+Presentation Title: ${presentationData.title}
+Content: ${presentationData.content}
+Learning Objectives: ${presentationData.learningObjectives?.join(', ') || 'Not specified'}
+Structure: ${JSON.stringify(presentationData.structure, null, 2)}
+
+${examBoardSpecs ? `Additional Exam Board Specifications: ${examBoardSpecs}` : ''}
+
+Generate a comprehensive lesson plan that:
+- Follows the presentation structure and content
+- Incorporates all the progress checks and interactive elements from the presentation
+- Provides detailed timing for each activity
+- Includes differentiation strategies mentioned in the presentation
+- Integrates the teacher guidance and modelling notes
+- Follows evidence-based pedagogical principles
+- Aligns with UK curriculum standards
+
+Ensure the lesson plan is directly implementable using the presentation materials.`;
+
+    try {
+      const response = await openai.chat.completions.create({
+        model: "gpt-5",
+        messages: [
+          {
+            role: "system", 
+            content: this.getSystemPrompt('lesson_plan')
+          },
+          {
+            role: "user",
+            content: prompt
+          }
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.6,
+        max_tokens: 4000
+      });
+
+      const result = JSON.parse(response.choices[0].message.content || "{}");
+      return this.validateAndFormatResult(result, {
+        subject: 'Cross-curricular',
+        examBoard: 'UK Curriculum',
+        yearGroup: 'Varied',
+        topic: presentationData.title,
+        resourceType: 'lesson_plan'
+      } as GenerationRequest);
+    } catch (error) {
+      console.error("OpenAI lesson plan generation error:", error);
+      throw new Error("Failed to generate lesson plan from presentation");
     }
   }
 

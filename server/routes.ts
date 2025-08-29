@@ -128,6 +128,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Generate lesson plan from presentation
+  app.post("/api/generate/lesson-from-presentation", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { presentationId, examBoardSpecs } = req.body;
+      
+      if (!presentationId) {
+        return res.status(400).json({ error: "Presentation ID is required" });
+      }
+
+      // Get the presentation data
+      const presentation = await storage.getResource(presentationId);
+      if (!presentation) {
+        return res.status(404).json({ error: "Presentation not found" });
+      }
+
+      // Check if user owns the presentation
+      if (presentation.createdBy !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const startTime = Date.now();
+
+      // Generate lesson plan from presentation
+      const lessonPlan = await openaiService.generateLessonPlanFromPresentation(presentation, examBoardSpecs);
+      
+      const generationTime = Date.now() - startTime;
+
+      // Save the generated lesson plan
+      const savedLessonPlan = await storage.createResource({
+        title: `Lesson Plan: ${presentation.title}`,
+        description: `AI-generated lesson plan based on presentation: ${presentation.title}`,
+        content: lessonPlan.content,
+        type: "lesson_plan",
+        subject: presentation.subject,
+        examBoard: presentation.examBoard,
+        yearGroup: presentation.yearGroup,
+        topic: presentation.topic,
+        learningObjectives: lessonPlan.learningObjectives,
+        priorKnowledge: lessonPlan.priorKnowledge,
+        metadata: {
+          ...lessonPlan.metadata,
+          generatedFromPresentation: presentationId,
+          generationDate: new Date().toISOString()
+        },
+        createdBy: userId
+      });
+
+      // Log generation history
+      await storage.createGenerationHistory({
+        resourceId: savedLessonPlan.id,
+        prompt: `Generate lesson plan from presentation: ${presentation.title}`,
+        parameters: { 
+          presentationId, 
+          examBoardSpecs,
+          sourceType: 'presentation'
+        },
+        generationTime,
+        userId,
+      });
+
+      // Log analytics event
+      await storage.createAnalyticsEvent({
+        userId,
+        resourceId: savedLessonPlan.id,
+        action: "created",
+        metadata: { 
+          type: "lesson_plan", 
+          subject: presentation.subject,
+          generatedFrom: "presentation"
+        },
+      });
+
+      res.json({ resource: savedLessonPlan, generated: true });
+    } catch (error) {
+      console.error("Lesson plan generation error:", error);
+      res.status(500).json({ error: "Failed to generate lesson plan from presentation" });
+    }
+  });
+
   // Resource CRUD endpoints
   app.get("/api/resources", isAuthenticated, async (req: any, res) => {
     try {
