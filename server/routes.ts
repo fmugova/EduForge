@@ -7,6 +7,16 @@ import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { insertResourceSchema, insertGenerationHistorySchema, insertAnalyticsSchema } from "@shared/schema";
 import { z } from "zod";
+import { 
+  sanitizeResourceTitle, 
+  sanitizeResourceDescription, 
+  sanitizeEducationalContent,
+  sanitizeTopic,
+  sanitizeSubject,
+  sanitizeChatInput,
+  sanitizeLearningObjectives,
+  sanitizeMetadata
+} from "./utils/sanitization";
 
 const generateResourceSchema = z.object({
   subject: z.string(),
@@ -78,11 +88,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const validatedData = generateResourceSchema.parse(req.body);
       
+      // Sanitize all input data
+      const sanitizedData = {
+        ...validatedData,
+        subject: sanitizeSubject(validatedData.subject),
+        topic: sanitizeTopic(validatedData.topic),
+        additionalRequirements: validatedData.additionalRequirements ? 
+          sanitizeEducationalContent(validatedData.additionalRequirements) : undefined
+      };
+      
       const startTime = Date.now();
       
       // Generate content with OpenAI
       console.log('Generating resource for:', validatedData);
-      const generatedContent = await openaiService.generateEducationalResource(validatedData);
+      const generatedContent = await openaiService.generateEducationalResource(sanitizedData);
       console.log('Generated content preview:', {
         title: generatedContent.title,
         contentLength: generatedContent.content?.length || 0,
@@ -92,19 +111,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const generationTime = Date.now() - startTime;
       
-      // Save resource to database
+      // Save resource to database with sanitization
       const resource = await storage.createResource({
-        title: generatedContent.title,
-        description: `AI-generated ${validatedData.resourceType} for ${validatedData.subject}`,
-        content: generatedContent.content,
-        type: validatedData.resourceType,
-        subject: validatedData.subject,
-        examBoard: validatedData.examBoard as any,
-        yearGroup: validatedData.yearGroup as any,
-        topic: validatedData.topic,
-        learningObjectives: generatedContent.learningObjectives,
-        priorKnowledge: generatedContent.priorKnowledge,
-        metadata: generatedContent.metadata,
+        title: sanitizeResourceTitle(generatedContent.title),
+        description: sanitizeResourceDescription(`AI-generated ${sanitizedData.resourceType} for ${sanitizedData.subject}`),
+        content: sanitizeEducationalContent(generatedContent.content),
+        type: sanitizedData.resourceType,
+        subject: sanitizedData.subject,
+        examBoard: sanitizedData.examBoard as any,
+        yearGroup: sanitizedData.yearGroup as any,
+        topic: sanitizedData.topic,
+        learningObjectives: sanitizeLearningObjectives(generatedContent.learningObjectives),
+        priorKnowledge: sanitizeLearningObjectives(generatedContent.priorKnowledge),
+        metadata: sanitizeMetadata(generatedContent.metadata),
         createdBy: userId,
       });
 
@@ -524,11 +543,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Question is required" });
       }
 
-      const response = await openaiService.chatAssistant(question, context);
+      // Sanitize user input before processing
+      const sanitizedQuestion = sanitizeChatInput(question);
+      const sanitizedContext = context ? sanitizeEducationalContent(context) : undefined;
+
+      const response = await openaiService.chatAssistant(sanitizedQuestion, sanitizedContext);
+      
+      // Note: AI response should already be safe, but we trust the AI model output
       res.json({ response });
     } catch (error) {
       console.error("Error with chat assistant:", error);
-      res.status(500).json({ error: "Failed to get assistant response" });
+      if (error instanceof Error && error.message.includes('sanitization')) {
+        res.status(400).json({ error: "Invalid input provided" });
+      } else {
+        res.status(500).json({ error: "Failed to get assistant response" });
+      }
     }
   });
 

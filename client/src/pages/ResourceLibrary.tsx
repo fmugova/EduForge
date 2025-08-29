@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { downloadAsText, downloadAsPDF, downloadAsWord, downloadAsPowerPoint } from "@/lib/simpleDownload";
+import { sanitizeTitle, sanitizeDescription, sanitizeText } from "@/lib/sanitization";
 
 export default function ResourceLibrary() {
   const { toast } = useToast();
@@ -341,8 +342,8 @@ export default function ResourceLibrary() {
                           <i className={`${getResourceTypeIcon(resource.type)}`}></i>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <CardTitle className="text-lg truncate">{resource.title}</CardTitle>
-                          <p className="text-sm text-muted-foreground">{resource.subject}</p>
+                          <CardTitle className="text-lg truncate">{sanitizeTitle(resource.title)}</CardTitle>
+                          <p className="text-sm text-muted-foreground">{sanitizeText(resource.subject)}</p>
                         </div>
                       </div>
                     </div>
@@ -378,7 +379,7 @@ export default function ResourceLibrary() {
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm text-muted-foreground mb-4 line-clamp-3">
-                      {resource.description || resource.topic || "No description available"}
+                      {sanitizeDescription(resource.description || resource.topic || "No description available")}
                     </p>
                     
                     <div className="flex items-center justify-between text-xs text-muted-foreground mb-4">

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { downloadAsText, downloadAsPDF, downloadAsWord, downloadAsPowerPoint } from "@/lib/simpleDownload";
+import { sanitizeTitle, sanitizeText } from "@/lib/sanitization";
 
 export default function RecentResources() {
   const { data: resources = [], isLoading } = useQuery({
@@ -94,9 +95,9 @@ export default function RecentResources() {
                   <i className={getResourceTypeIcon(resource.type)}></i>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-medium text-foreground truncate">{resource.title}</h4>
+                  <h4 className="font-medium text-foreground truncate">{sanitizeTitle(resource.title)}</h4>
                   <p className="text-sm text-muted-foreground">
-                    {resource.type.replace('_', ' ')} • Created {formatTimeAgo(resource.createdAt)}
+                    {sanitizeText(resource.type.replace('_', ' '))} • Created {formatTimeAgo(resource.createdAt)}
                   </p>
                 </div>
                 <div className="flex space-x-2">

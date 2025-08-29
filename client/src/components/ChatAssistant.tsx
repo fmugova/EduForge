@@ -7,6 +7,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Loader2, MessageCircle, X, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { sanitizeChatMessage } from "@/lib/sanitization";
 
 interface ChatMessage {
   id: string;
@@ -136,7 +137,7 @@ export default function ChatAssistant() {
                       )}
                       data-testid={`message-${message.type}-${message.id}`}
                     >
-                      <p className="whitespace-pre-wrap">{message.content}</p>
+                      <p className="whitespace-pre-wrap">{sanitizeChatMessage(message.content)}</p>
                       <p className={cn(
                         "text-xs mt-1 opacity-70",
                         message.type === 'user' 
