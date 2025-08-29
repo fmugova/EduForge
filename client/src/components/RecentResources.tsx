@@ -102,35 +102,37 @@ export default function RecentResources() {
                 <div className="flex space-x-2">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button 
-                        className="text-muted-foreground hover:text-foreground"
+                      <Button 
+                        size="sm"
+                        variant="outline"
                         data-testid={`button-download-${resource.id}`}
                         title="Download resource"
+                        className="px-3 py-1 text-xs"
                       >
-                        <i className="fas fa-download"></i>
-                      </button>
+                        📥 Download
+                      </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => downloadAsPDF(resource)}>
-                        <i className="fas fa-file-pdf mr-2 text-red-600"></i>
-                        Download as PDF
+                        📄 Download as PDF
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => downloadAsText(resource)}>
-                        <i className="fas fa-file-alt mr-2 text-blue-600"></i>
-                        Download as Text
+                        📝 Download as Text
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => { console.log('Resource data:', resource); alert('Resource content available in console'); }}>
-                        <i className="fas fa-info mr-2 text-green-600"></i>
-                        Debug Resource
+                        🔍 Debug Resource
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <button 
-                    className="text-muted-foreground hover:text-foreground"
+                  <Button 
+                    size="sm"
+                    variant="ghost"
                     data-testid={`button-share-${resource.id}`}
+                    title="Share resource"
+                    className="px-3 py-1 text-xs"
                   >
-                    <i className="fas fa-share"></i>
-                  </button>
+                    📤 Share
+                  </Button>
                 </div>
               </div>
             ))}
