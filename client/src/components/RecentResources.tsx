@@ -41,6 +41,66 @@ export default function RecentResources() {
     return `${Math.floor(diffInHours / 24)} days ago`;
   };
 
+  const downloadResource = (resource: any) => {
+    // Create downloadable content from the resource
+    let content = `${resource.title}\n`;
+    content += `${'='.repeat(resource.title.length)}\n\n`;
+    content += `Subject: ${resource.subject || 'Not specified'}\n`;
+    content += `Type: ${resource.type.replace('_', ' ')}\n`;
+    content += `Created: ${new Date(resource.createdAt).toLocaleDateString()}\n`;
+    if (resource.examBoard) content += `Exam Board: ${resource.examBoard}\n`;
+    if (resource.yearGroup) content += `Year Group: ${resource.yearGroup}\n`;
+    content += `\n${'-'.repeat(50)}\n\n`;
+    
+    // Add resource content if available
+    if (resource.content) {
+      try {
+        const parsedContent = typeof resource.content === 'string' ? JSON.parse(resource.content) : resource.content;
+        if (parsedContent.sections) {
+          parsedContent.sections.forEach((section: any, index: number) => {
+            content += `Section ${index + 1}: ${section.title || section.name || `Section ${index + 1}`}\n`;
+            content += `${'-'.repeat(30)}\n`;
+            if (section.content) content += `${section.content}\n\n`;
+            if (section.activities && section.activities.length > 0) {
+              content += `Activities:\n`;
+              section.activities.forEach((activity: any, actIndex: number) => {
+                content += `${actIndex + 1}. ${activity.title || activity.description || activity}\n`;
+              });
+              content += `\n`;
+            }
+          });
+        } else if (parsedContent.questions) {
+          content += `Questions:\n\n`;
+          parsedContent.questions.forEach((q: any, index: number) => {
+            content += `${index + 1}. ${q.question || q.text}\n`;
+            if (q.options) {
+              q.options.forEach((opt: any, optIndex: number) => {
+                content += `   ${String.fromCharCode(97 + optIndex)}) ${opt}\n`;
+              });
+            }
+            if (q.answer) content += `   Answer: ${q.answer}\n`;
+            content += `\n`;
+          });
+        } else {
+          content += JSON.stringify(parsedContent, null, 2);
+        }
+      } catch (e) {
+        content += resource.content;
+      }
+    }
+    
+    // Create and download file
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${resource.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <Card data-testid="recent-resources">
       <CardHeader>
@@ -99,7 +159,9 @@ export default function RecentResources() {
                 <div className="flex space-x-2">
                   <button 
                     className="text-muted-foreground hover:text-foreground"
+                    onClick={() => downloadResource(resource)}
                     data-testid={`button-download-${resource.id}`}
+                    title="Download resource as document"
                   >
                     <i className="fas fa-download"></i>
                   </button>
