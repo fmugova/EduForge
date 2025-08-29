@@ -104,13 +104,18 @@ export async function downloadAsPDF(resource: any) {
     
     yPosition += 10;
     
-    // Content
+    // Content - Debug and display properly
+    console.log('Resource content:', resource.content);
+    console.log('Resource full object:', resource);
+    
     if (resource.content) {
       try {
         const parsedContent = typeof resource.content === 'string' ? JSON.parse(resource.content) : resource.content;
+        console.log('Parsed content:', parsedContent);
         
-        if (parsedContent.sections) {
-          parsedContent.sections.forEach((section: any) => {
+        // Handle different content structures
+        if (parsedContent.sections && Array.isArray(parsedContent.sections)) {
+          parsedContent.sections.forEach((section: any, sectionIndex: number) => {
             if (yPosition > pageHeight - 20) {
               pdf.addPage();
               yPosition = 20;
@@ -119,65 +124,161 @@ export async function downloadAsPDF(resource: any) {
             // Section title
             pdf.setFontSize(14);
             pdf.setFont('helvetica', 'bold');
-            const sectionTitle = section.title || section.name || 'Section';
+            const sectionTitle = section.title || section.name || `Section ${sectionIndex + 1}`;
             pdf.text(sectionTitle, 20, yPosition);
-            yPosition += 10;
+            yPosition += 12;
             
             // Section content
             pdf.setFontSize(11);
             pdf.setFont('helvetica', 'normal');
             if (section.content) {
               const lines = pdf.splitTextToSize(section.content, 170);
-              const maxLinesPerPage = Math.floor((pageHeight - yPosition) / 5);
-              
-              for (let i = 0; i < lines.length; i += maxLinesPerPage) {
-                if (i > 0) {
+              lines.forEach((line: string) => {
+                if (yPosition > pageHeight - 10) {
                   pdf.addPage();
                   yPosition = 20;
                 }
-                const pageLines = lines.slice(i, i + maxLinesPerPage);
-                pdf.text(pageLines, 20, yPosition);
-                yPosition += pageLines.length * 5;
-              }
+                pdf.text(line, 20, yPosition);
+                yPosition += 5;
+              });
+            }
+            
+            // Activities within section
+            if (section.activities && Array.isArray(section.activities)) {
+              yPosition += 5;
+              pdf.setFont('helvetica', 'bold');
+              pdf.text('Activities:', 20, yPosition);
+              yPosition += 7;
+              pdf.setFont('helvetica', 'normal');
+              section.activities.forEach((activity: any, actIndex: number) => {
+                if (yPosition > pageHeight - 10) {
+                  pdf.addPage();
+                  yPosition = 20;
+                }
+                const activityText = `${actIndex + 1}. ${activity.title || activity.description || activity}`;
+                const lines = pdf.splitTextToSize(activityText, 165);
+                lines.forEach((line: string) => {
+                  pdf.text(line, 25, yPosition);
+                  yPosition += 5;
+                });
+              });
             }
             yPosition += 10;
           });
-        } else if (parsedContent.questions) {
+        } else if (parsedContent.questions && Array.isArray(parsedContent.questions)) {
+          pdf.setFontSize(14);
+          pdf.setFont('helvetica', 'bold');
+          pdf.text('Questions:', 20, yPosition);
+          yPosition += 15;
+          
           parsedContent.questions.forEach((q: any, index: number) => {
-            if (yPosition > pageHeight - 30) {
+            if (yPosition > pageHeight - 40) {
               pdf.addPage();
               yPosition = 20;
             }
             
+            // Question number and text
             pdf.setFontSize(12);
             pdf.setFont('helvetica', 'bold');
-            const questionText = `${index + 1}. ${q.question || q.text}`;
+            const questionText = `${index + 1}. ${q.question || q.text || q}`;
             const questionLines = pdf.splitTextToSize(questionText, 170);
-            pdf.text(questionLines, 20, yPosition);
-            yPosition += questionLines.length * 6;
+            questionLines.forEach((line: string) => {
+              pdf.text(line, 20, yPosition);
+              yPosition += 6;
+            });
             
-            pdf.setFont('helvetica', 'normal');
-            if (q.options) {
+            // Options if multiple choice
+            if (q.options && Array.isArray(q.options)) {
+              pdf.setFont('helvetica', 'normal');
               q.options.forEach((opt: any, optIndex: number) => {
+                if (yPosition > pageHeight - 10) {
+                  pdf.addPage();
+                  yPosition = 20;
+                }
                 const optionText = `   ${String.fromCharCode(97 + optIndex)}) ${opt}`;
                 pdf.text(optionText, 20, yPosition);
                 yPosition += 6;
               });
             }
             
+            // Answer if provided
             if (q.answer) {
               pdf.setFont('helvetica', 'italic');
-              pdf.text(`   Answer: ${q.answer}`, 20, yPosition);
-              yPosition += 8;
+              const answerText = `   Answer: ${q.answer}`;
+              const answerLines = pdf.splitTextToSize(answerText, 170);
+              answerLines.forEach((line: string) => {
+                if (yPosition > pageHeight - 10) {
+                  pdf.addPage();
+                  yPosition = 20;
+                }
+                pdf.text(line, 20, yPosition);
+                yPosition += 6;
+              });
             }
+            yPosition += 8;
+          });
+        } else if (parsedContent.slides && Array.isArray(parsedContent.slides)) {
+          // Handle presentation slides
+          parsedContent.slides.forEach((slide: any, slideIndex: number) => {
+            if (yPosition > pageHeight - 30) {
+              pdf.addPage();
+              yPosition = 20;
+            }
+            
+            pdf.setFontSize(14);
+            pdf.setFont('helvetica', 'bold');
+            pdf.text(`Slide ${slideIndex + 1}: ${slide.title || ''}`, 20, yPosition);
+            yPosition += 12;
+            
+            if (slide.content) {
+              pdf.setFontSize(11);
+              pdf.setFont('helvetica', 'normal');
+              const lines = pdf.splitTextToSize(slide.content, 170);
+              lines.forEach((line: string) => {
+                if (yPosition > pageHeight - 10) {
+                  pdf.addPage();
+                  yPosition = 20;
+                }
+                pdf.text(line, 20, yPosition);
+                yPosition += 5;
+              });
+            }
+            yPosition += 10;
+          });
+        } else {
+          // Fallback - try to display the content as is
+          pdf.setFontSize(11);
+          pdf.setFont('helvetica', 'normal');
+          const contentStr = JSON.stringify(parsedContent, null, 2);
+          const lines = pdf.splitTextToSize(contentStr, 170);
+          lines.forEach((line: string) => {
+            if (yPosition > pageHeight - 10) {
+              pdf.addPage();
+              yPosition = 20;
+            }
+            pdf.text(line, 20, yPosition);
             yPosition += 5;
           });
         }
       } catch (e) {
-        console.warn('Could not parse content, using raw content');
-        const lines = pdf.splitTextToSize(resource.content, 170);
-        pdf.text(lines, 20, yPosition);
+        console.warn('Could not parse JSON content, using raw content:', e);
+        pdf.setFontSize(11);
+        pdf.setFont('helvetica', 'normal');
+        const lines = pdf.splitTextToSize(resource.content.toString(), 170);
+        lines.forEach((line: string) => {
+          if (yPosition > pageHeight - 10) {
+            pdf.addPage();
+            yPosition = 20;
+          }
+          pdf.text(line, 20, yPosition);
+          yPosition += 5;
+        });
       }
+    } else {
+      // No content available
+      pdf.setFontSize(12);
+      pdf.setFont('helvetica', 'italic');
+      pdf.text('No content available for this resource.', 20, yPosition);
     }
     
     // Download
