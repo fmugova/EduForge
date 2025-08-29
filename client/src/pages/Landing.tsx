@@ -1,7 +1,27 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LeadCapture } from "@/components/LeadCapture";
+import { SocialProof } from "@/components/SocialProof";
+import { UrgencySection, LiveActivity, VisitorCount } from "@/components/UrgencyElements";
+import { usePageViewTracking, trackConversionWithAttribution, useABTest, trackAdCampaign } from "@/components/ConversionTracking";
 
 export default function Landing() {
+  // Track page views and ad campaigns for Google Ads optimization
+  usePageViewTracking();
+  trackAdCampaign();
+  
+  // A/B test different hero button texts
+  const heroButtonText = useABTest('hero_button', ['Get Started Free', 'Start Creating Now', 'Try Free Today']);
+  
+  const handleGetStarted = () => {
+    trackConversionWithAttribution({
+      action: 'sign_up',
+      value: 25,
+      content_type: 'hero_cta'
+    });
+    window.location.href = "/api/login";
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Hero Section */}
@@ -32,18 +52,42 @@ export default function Landing() {
               <Button 
                 size="lg" 
                 className="text-lg px-8 py-6"
-                onClick={() => window.location.href = "/api/login"}
+                onClick={handleGetStarted}
                 data-testid="button-login"
               >
                 <i className="fas fa-rocket mr-2"></i>
-                Get Started Free
+                {heroButtonText}
               </Button>
-              <Button variant="outline" size="lg" className="text-lg px-8 py-6">
+              <Button 
+                variant="outline" 
+                size="lg" 
+                className="text-lg px-8 py-6"
+                onClick={() => trackConversionWithAttribution({ 
+                  action: 'page_view', 
+                  content_type: 'demo_request' 
+                })}
+              >
                 <i className="fas fa-play mr-2"></i>
                 Watch Demo
               </Button>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Social Proof - Stats Section */}
+      <div className="container mx-auto px-6 py-16">
+        <SocialProof variant="stats" />
+      </div>
+
+      {/* Lead Capture Section */}
+      <div className="bg-muted/30 py-16">
+        <div className="container mx-auto px-6">
+          <LeadCapture 
+            variant="compact"
+            title="Get Your Free Teaching Kit"
+            description="Download sample lesson plans and see EduGen AI in action"
+          />
         </div>
       </div>
 
@@ -146,6 +190,33 @@ export default function Landing() {
         </div>
       </div>
 
+      {/* Testimonials Section */}
+      <div className="container mx-auto px-6 py-24">
+        <SocialProof variant="testimonials" />
+      </div>
+
+      {/* Urgency Section */}
+      <div className="bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/20 dark:to-red-900/20 py-24">
+        <div className="container mx-auto px-6">
+          <UrgencySection 
+            showCountdown={true}
+            showScarcity={true}
+            showRiskReversal={true}
+          />
+        </div>
+      </div>
+
+      {/* Final Lead Capture Section */}
+      <div className="bg-gradient-to-r from-primary/10 to-secondary/10 py-24">
+        <div className="container mx-auto px-6">
+          <LeadCapture 
+            title="Ready to Transform Your Teaching?"
+            description="Join thousands of teachers saving 10+ hours weekly with AI-powered lesson planning"
+            buttonText="Start Your Free Trial"
+          />
+        </div>
+      </div>
+
       {/* CTA Section */}
       <div className="bg-card border-t border-border">
         <div className="container mx-auto px-6 py-16 text-center">
@@ -158,13 +229,16 @@ export default function Landing() {
           <Button 
             size="lg" 
             className="text-lg px-8 py-6"
-            onClick={() => window.location.href = "/api/login"}
+            onClick={handleGetStarted}
             data-testid="button-cta-login"
           >
             Start Creating Now
           </Button>
         </div>
       </div>
+
+      {/* Live Activity Indicator */}
+      <LiveActivity />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import Dashboard from "@/pages/Dashboard";
 import Landing from "@/pages/Landing";
 import Generator from "@/pages/Generator";
 import ResourceLibrary from "@/pages/ResourceLibrary";
+import SubjectLanding from "@/pages/SubjectLanding";
 import Presentations from "@/pages/Presentations";
 import Worksheets from "@/pages/Worksheets";
 import Quizzes from "@/pages/Quizzes";
@@ -22,7 +23,10 @@ function Router() {
   return (
     <Switch>
       {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
+        <>
+          <Route path="/" component={Landing} />
+          <Route path="/subject/:subject" component={SubjectLanding} />
+        </>
       ) : (
         <>
           <Route path="/" component={Dashboard} />
