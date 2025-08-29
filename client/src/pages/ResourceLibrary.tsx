@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { DocumentExportService, type ExportResource } from "@/lib/documentExport";
+import { downloadAsText, downloadAsPDF } from "@/lib/simpleDownload";
 
 export default function ResourceLibrary() {
   const { toast } = useToast();
@@ -443,17 +443,17 @@ export default function ResourceLibrary() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => DocumentExportService.exportToPDF(resource as ExportResource)}>
+                            <DropdownMenuItem onClick={() => downloadAsPDF(resource)}>
                               <i className="fas fa-file-pdf mr-2 text-red-600"></i>
                               Download as PDF
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => DocumentExportService.exportToWord(resource as ExportResource)}>
-                              <i className="fas fa-file-word mr-2 text-blue-600"></i>
-                              Download as Word
+                            <DropdownMenuItem onClick={() => downloadAsText(resource)}>
+                              <i className="fas fa-file-alt mr-2 text-blue-600"></i>
+                              Download as Text
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => DocumentExportService.exportToPowerPoint(resource as ExportResource)}>
-                              <i className="fas fa-file-powerpoint mr-2 text-orange-600"></i>
-                              Download as PowerPoint
+                            <DropdownMenuItem onClick={() => { console.log('Resource data:', resource); alert('Resource content logged to console'); }}>
+                              <i className="fas fa-info mr-2 text-green-600"></i>
+                              Debug Resource
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
