@@ -64,10 +64,18 @@ export function usePageViewTracking() {
 // Enhanced analytics for ad campaign attribution
 export function trackAdCampaign() {
   const urlParams = new URLSearchParams(window.location.search);
-  const utmSource = urlParams.get('utm_source');
-  const utmMedium = urlParams.get('utm_medium');
-  const utmCampaign = urlParams.get('utm_campaign');
-  const gclid = urlParams.get('gclid'); // Google Click ID
+  
+  // Sanitize URL parameters to prevent potential issues
+  const sanitizeParam = (param: string | null): string | null => {
+    if (!param) return null;
+    // Remove potentially dangerous characters and limit length
+    return param.replace(/[<>'"&]/g, '').slice(0, 100);
+  };
+  
+  const utmSource = sanitizeParam(urlParams.get('utm_source'));
+  const utmMedium = sanitizeParam(urlParams.get('utm_medium'));
+  const utmCampaign = sanitizeParam(urlParams.get('utm_campaign'));
+  const gclid = sanitizeParam(urlParams.get('gclid')); // Google Click ID
 
   if (gclid || utmSource === 'google') {
     // Track Google Ads traffic

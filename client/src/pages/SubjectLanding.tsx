@@ -24,7 +24,13 @@ export default function SubjectLanding() {
     return <div>Subject not found</div>;
   }
 
+  // Sanitize subject parameter to prevent XSS
+  const sanitizeSubject = (subject: string): string => {
+    return subject.replace(/[<>'"&]/g, '').trim();
+  };
+
   const subject = params.subject.toLowerCase();
+  const safeSubject = sanitizeSubject(params.subject);
 
   switch (subject) {
     case 'science':
@@ -49,10 +55,10 @@ export default function SubjectLanding() {
         <div className="min-h-screen bg-background">
           <div className="container mx-auto px-6 py-24 text-center">
             <h1 className="text-4xl font-bold mb-6">
-              Create {params.subject} Resources with AI
+              Create {safeSubject} Resources with AI
             </h1>
             <p className="text-xl text-muted-foreground mb-8">
-              Generate curriculum-aligned teaching resources for {params.subject} in seconds.
+              Generate curriculum-aligned teaching resources for {safeSubject} in seconds.
             </p>
             <button 
               onClick={() => {
