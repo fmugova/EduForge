@@ -265,7 +265,7 @@ Provide improvements while maintaining the original structure and learning objec
         ],
         response_format: { type: "json_object" },
         temperature: 0.5,
-        max_tokens: 3000
+        max_completion_tokens: 3000
       });
 
       return JSON.parse(response.choices[0].message.content || "{}");
@@ -300,7 +300,7 @@ Create questions that follow the exam board format and reflect current trends in
         ],
         response_format: { type: "json_object" },
         temperature: 0.6,
-        max_tokens: 3000
+        max_completion_tokens: 3000
       });
 
       return JSON.parse(response.choices[0].message.content || "{}");
@@ -346,7 +346,7 @@ Ensure the lesson plan is directly implementable using the presentation material
         ],
         response_format: { type: "json_object" },
         temperature: 0.6,
-        max_tokens: 4000
+        max_completion_tokens: 4000
       });
 
       const result = JSON.parse(response.choices[0].message.content || "{}");
@@ -428,7 +428,7 @@ Return three separate JSON objects in this format:
         ],
         response_format: { type: "json_object" },
         temperature: 0.7,
-        max_tokens: 6000
+        max_completion_tokens: 6000
       });
 
       const result = JSON.parse(response.choices[0].message.content || "{}");
@@ -506,7 +506,7 @@ Be helpful, concise, and educational while incorporating research-based teaching
           }
         ],
         temperature: 0.7,
-        max_tokens: 1000
+        max_completion_tokens: 1000
       });
 
       return response.choices[0].message.content || "I apologize, but I couldn't process your question. Please try asking something else about using EduGen AI.";
