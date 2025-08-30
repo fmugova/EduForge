@@ -3,6 +3,8 @@ import {
   resources,
   generationHistory,
   analytics,
+  curriculumPlans,
+  curriculumUnits,
   type User,
   type UpsertUser,
   type Resource,
@@ -11,6 +13,10 @@ import {
   type InsertGenerationHistory,
   type Analytics,
   type InsertAnalytics,
+  type CurriculumPlan,
+  type InsertCurriculumPlan,
+  type CurriculumUnit,
+  type InsertCurriculumUnit,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql, count } from "drizzle-orm";
@@ -49,6 +55,12 @@ export interface IStorage {
     resourcesShared: number;
     resourcesByType: Record<string, number>;
   }>;
+  
+  // Curriculum planning operations
+  getCurriculumPlans(userId: string): Promise<CurriculumPlan[]>;
+  createCurriculumPlan(data: InsertCurriculumPlan): Promise<CurriculumPlan>;
+  getCurriculumUnits(curriculumPlanId: string): Promise<CurriculumUnit[]>;
+  createCurriculumUnit(data: InsertCurriculumUnit): Promise<CurriculumUnit>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -262,6 +274,39 @@ export class DatabaseStorage implements IStorage {
       resourcesShared: resourcesSharedResult.count,
       resourcesByType,
     };
+  }
+  
+  // Curriculum planning operations
+  async getCurriculumPlans(userId: string): Promise<CurriculumPlan[]> {
+    return await db
+      .select()
+      .from(curriculumPlans)
+      .where(eq(curriculumPlans.createdBy, userId))
+      .orderBy(desc(curriculumPlans.createdAt));
+  }
+  
+  async createCurriculumPlan(data: InsertCurriculumPlan): Promise<CurriculumPlan> {
+    const [plan] = await db
+      .insert(curriculumPlans)
+      .values(data)
+      .returning();
+    return plan;
+  }
+  
+  async getCurriculumUnits(curriculumPlanId: string): Promise<CurriculumUnit[]> {
+    return await db
+      .select()
+      .from(curriculumUnits)
+      .where(eq(curriculumUnits.curriculumPlanId, curriculumPlanId))
+      .orderBy(curriculumUnits.sequenceOrder);
+  }
+  
+  async createCurriculumUnit(data: InsertCurriculumUnit): Promise<CurriculumUnit> {
+    const [unit] = await db
+      .insert(curriculumUnits)
+      .values(data)
+      .returning();
+    return unit;
   }
 }
 

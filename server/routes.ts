@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { openaiService } from "./openai";
+import { simpleExportService } from "./simpleExport";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { insertResourceSchema, insertGenerationHistorySchema, insertAnalyticsSchema } from "@shared/schema";
@@ -531,6 +532,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error setting file:", error);
       res.status(500).json({ error: "Failed to set file" });
+    }
+  });
+
+  // Curriculum Planning endpoints
+  app.get("/api/curriculum-plans", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const plans = await storage.getCurriculumPlans(userId);
+      res.json(plans);
+    } catch (error) {
+      console.error("Error fetching curriculum plans:", error);
+      res.status(500).json({ error: "Failed to fetch curriculum plans" });
+    }
+  });
+
+  app.post("/api/curriculum-plans/generate", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const planData = req.body;
+      
+      // Generate curriculum plan using AI
+      const generatedPlan = await openaiService.generateCurriculumPlan(planData);
+      
+      // Save to database
+      const curriculumPlan = await storage.createCurriculumPlan({
+        ...planData,
+        createdBy: userId
+      });
+      
+      // Generate and save units
+      if (generatedPlan.yearPlans) {
+        for (const yearPlan of generatedPlan.yearPlans) {
+          for (const termPlan of yearPlan.termPlans) {
+            for (const unit of termPlan.units) {
+              await storage.createCurriculumUnit({
+                curriculumPlanId: curriculumPlan.id,
+                title: unit.title,
+                description: unit.description || '',
+                yearGroup: yearPlan.year,
+                term: termPlan.term,
+                sequenceOrder: unit.sequenceOrder,
+                estimatedLessons: unit.duration,
+                learningObjectives: unit.learningObjectives,
+                keyVocabulary: unit.keyVocabulary || [],
+                priorKnowledge: unit.priorKnowledge || [],
+                futureLinks: unit.futureLinks || [],
+                assessmentType: unit.assessmentType
+              });
+            }
+          }
+        }
+      }
+      
+      res.json({
+        curriculumPlan,
+        generatedContent: generatedPlan
+      });
+    } catch (error) {
+      console.error("Error generating curriculum plan:", error);
+      res.status(500).json({ error: "Failed to generate curriculum plan" });
+    }
+  });
+
+  // Curriculum Plan Export endpoints
+  app.get("/api/curriculum-plans/:id/export/:format", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id, format } = req.params;
+      const userId = req.user?.claims?.sub;
+      
+      // Get curriculum plan and units
+      const curriculumPlan = await storage.getCurriculumPlans(userId).then(plans => 
+        plans.find(p => p.id === id)
+      );
+      
+      if (!curriculumPlan) {
+        return res.status(404).json({ error: "Curriculum plan not found" });
+      }
+      
+      const units = await storage.getCurriculumUnits(id);
+      
+      const exportData = {
+        curriculumPlan,
+        units
+      };
+      
+      switch (format.toLowerCase()) {
+        case 'csv':
+          await simpleExportService.exportToCSV(exportData, res);
+          break;
+        case 'html':
+        case 'word':
+        case 'pdf':
+          await simpleExportService.exportToHTML(exportData, res);
+          break;
+        default:
+          res.status(400).json({ error: "Invalid export format. Use: csv, html, word, or pdf" });
+      }
+    } catch (error) {
+      console.error("Error exporting curriculum plan:", error);
+      res.status(500).json({ error: "Failed to export curriculum plan" });
     }
   });
 

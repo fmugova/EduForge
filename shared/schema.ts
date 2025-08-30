@@ -52,7 +52,10 @@ export const resourceTypeEnum = pgEnum("resource_type", [
   "gcse_practice",
   "a_level_practice",
   "revision_guide",
-  "interactive_lesson"
+  "interactive_lesson",
+  "long_term_plan",
+  "medium_term_plan",
+  "curriculum_sequence"
 ]);
 
 // Year groups enum
@@ -167,6 +170,75 @@ export const insertAnalyticsSchema = createInsertSchema(analytics).omit({
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
+
+// Curriculum planning tables
+export const curriculumPlans = pgTable("curriculum_plans", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title").notNull(),
+  subject: varchar("subject").notNull(),
+  examBoard: examBoardEnum("exam_board").notNull(),
+  yearGroups: varchar("year_groups").array().notNull(), // e.g., ["Year 10", "Year 11"]
+  curriculumDuration: varchar("curriculum_duration").notNull(), // "2_year_gcse", "3_year_gcse", "5_year_curriculum"
+  lessonsPerWeek: integer("lessons_per_week").notNull(),
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  termStructure: jsonb("term_structure"), // {"autumn": {"start": "2024-09-01", "end": "2024-12-20"}, ...}
+  totalLessons: integer("total_lessons"),
+  bigIdeas: text("big_ideas").array(), // Key concepts that run through the curriculum
+  assessmentSchedule: jsonb("assessment_schedule"), // When major assessments occur
+  createdBy: varchar("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const curriculumUnits = pgTable("curriculum_units", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  curriculumPlanId: varchar("curriculum_plan_id").references(() => curriculumPlans.id).notNull(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  yearGroup: varchar("year_group").notNull(),
+  term: varchar("term").notNull(), // "autumn_1", "spring_2", etc.
+  sequenceOrder: integer("sequence_order").notNull(),
+  estimatedLessons: integer("estimated_lessons").notNull(),
+  startWeek: integer("start_week"),
+  endWeek: integer("end_week"),
+  learningObjectives: text("learning_objectives").array().notNull(),
+  keyVocabulary: text("key_vocabulary").array(),
+  priorKnowledge: text("prior_knowledge").array(),
+  futureLinks: text("future_links").array(),
+  assessmentType: varchar("assessment_type"), // "formative", "summative", "mock_exam"
+  resources: jsonb("resources"), // Links to generated resources
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const lessonPlans = pgTable("lesson_plans", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  unitId: varchar("unit_id").references(() => curriculumUnits.id),
+  curriculumPlanId: varchar("curriculum_plan_id").references(() => curriculumPlans.id),
+  title: varchar("title").notNull(),
+  lessonNumber: integer("lesson_number").notNull(),
+  duration: integer("duration").notNull(), // in minutes
+  learningObjectives: text("learning_objectives").array().notNull(),
+  starterActivity: text("starter_activity"),
+  mainActivities: jsonb("main_activities"), // Structured lesson activities
+  plenaryActivity: text("plenary_activity"),
+  differentiation: jsonb("differentiation"), // Foundation, core, extension
+  resources: text("resources").array(),
+  homework: text("homework"),
+  assessment: text("assessment"),
+  safeguarding: text("safeguarding"),
+  crossCurricular: text("cross_curricular").array(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type CurriculumPlan = typeof curriculumPlans.$inferSelect;
+export type InsertCurriculumPlan = typeof curriculumPlans.$inferInsert;
+export type CurriculumUnit = typeof curriculumUnits.$inferSelect;
+export type InsertCurriculumUnit = typeof curriculumUnits.$inferInsert;
+export type LessonPlan = typeof lessonPlans.$inferSelect;
+export type InsertLessonPlan = typeof lessonPlans.$inferInsert;
 export type InsertResource = z.infer<typeof insertResourceSchema>;
 export type Resource = typeof resources.$inferSelect;
 export type InsertGenerationHistory = z.infer<typeof insertGenerationHistorySchema>;

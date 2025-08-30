@@ -884,6 +884,128 @@ Format as ready-to-send communications (emails, letters, or messages) that teach
       throw new Error("Failed to generate parent communication");
     }
   }
+
+  async generateCurriculumPlan(planData: any): Promise<any> {
+    try {
+      const systemPrompt = `You are a UK curriculum planning expert specializing in creating comprehensive, evidence-based curriculum sequences aligned with UK exam board specifications. Generate a detailed curriculum plan with:
+
+**CURRICULUM PLANNING EXPERTISE:**
+- Understanding of UK National Curriculum requirements and progression
+- Deep knowledge of ${planData.examBoard} specification requirements
+- Evidence-based pedagogical sequencing (Rosenshine, Willingham, etc.)
+- Progression mapping from foundational to advanced concepts
+- Assessment point integration and milestone planning
+- Cross-curricular connections and real-world applications
+
+**CURRICULUM STRUCTURE REQUIREMENTS:**
+For ${planData.curriculumDuration} covering ${planData.yearGroups.join(", ")}:
+- **Long-term Overview**: Year-by-year progression with big ideas threading
+- **Unit Sequencing**: Logical order building on prior knowledge
+- **Learning Objectives**: Specific, measurable, progressive outcomes
+- **Assessment Integration**: Formative and summative checkpoints
+- **Prior Knowledge Prerequisites**: What students need before each unit
+- **Future Connections**: How units build toward exam success
+- **Differentiation Pathways**: Foundation, core, and extension routes
+
+**SUBJECT-SPECIFIC CONSIDERATIONS:**
+- ${planData.subject} pedagogical content knowledge
+- Common misconceptions and how to address them
+- Practical/experimental work where applicable
+- Mathematical/literacy requirements
+- Vocabulary development progression
+- Real-world applications and career connections
+
+**OUTPUT FORMAT:**
+Return comprehensive JSON with:
+{
+  "overview": {
+    "title": "curriculum title",
+    "totalWeeks": number,
+    "totalLessons": number,
+    "assessmentSchedule": [{"type": "...", "week": number, "focus": "..."}]
+  },
+  "yearPlans": [
+    {
+      "year": "Year X",
+      "termPlans": [
+        {
+          "term": "Autumn 1",
+          "weeks": number,
+          "units": [
+            {
+              "title": "unit title",
+              "duration": number,
+              "sequenceOrder": number,
+              "learningObjectives": ["..."],
+              "keyVocabulary": ["..."],
+              "priorKnowledge": ["..."],
+              "futureLinks": ["..."],
+              "assessmentType": "formative/summative",
+              "differentiation": {
+                "foundation": "...",
+                "core": "...",
+                "extension": "..."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "bigIdeasProgression": [
+    {
+      "bigIdea": "...",
+      "yearByYearDevelopment": ["Y7: ...", "Y8: ..."]
+    }
+  ]
+}
+
+Ensure the plan:
+1. Follows ${planData.examBoard} specifications exactly
+2. Sequences learning logically with prerequisite checking
+3. Integrates assessment strategically
+4. Provides clear progression pathways
+5. Includes practical pedagogical guidance`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: systemPrompt
+          },
+          {
+            role: "user",
+            content: `Generate comprehensive curriculum plan for:
+            
+Subject: ${planData.subject}
+Exam Board: ${planData.examBoard}
+Year Groups: ${planData.yearGroups.join(", ")}
+Duration: ${planData.curriculumDuration}
+Lessons per week: ${planData.lessonsPerWeek}
+Big Ideas: ${planData.bigIdeas.join(", ")}
+Start Date: ${planData.startDate}
+End Date: ${planData.endDate}
+
+Term Structure:
+${Object.entries(planData.termStructure).map(([term, dates]: [string, any]) => 
+  `${term}: ${dates.start} to ${dates.end} (Half-term: ${dates.halfTerm})`
+).join("\n")}
+
+Create a detailed, sequenced curriculum plan that ensures progression and exam readiness.`
+          }
+        ],
+        response_format: { type: "json_object" },
+        max_completion_tokens: 8000,
+        temperature: 0.3
+      });
+
+      return JSON.parse(response.choices[0].message.content || "{}");
+    } catch (error) {
+      console.error("Curriculum planning error:", error);
+      throw new Error("Failed to generate curriculum plan");
+    }
+  }
 }
 
 export const openaiService = new OpenAIService();
