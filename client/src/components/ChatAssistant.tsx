@@ -8,6 +8,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { Loader2, MessageCircle, X, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { sanitizeChatMessage } from "@/lib/sanitization";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 
 interface ChatMessage {
   id: string;
@@ -15,6 +17,9 @@ interface ChatMessage {
   content: string;
   timestamp: Date;
 }
+
+type ChatMode = 'standard' | 'socratic' | 'parent_communication';
+type SubjectPersonality = 'Mathematics' | 'Science' | 'English' | 'History' | 'General';
 
 export default function ChatAssistant() {
   const [isOpen, setIsOpen] = useState(false);
@@ -27,12 +32,18 @@ export default function ChatAssistant() {
     }
   ]);
   const [inputMessage, setInputMessage] = useState("");
+  const [chatMode, setChatMode] = useState<ChatMode>('standard');
+  const [subjectPersonality, setSubjectPersonality] = useState<SubjectPersonality>('General');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const chatMutation = useMutation({
     mutationFn: async (question: string) => {
-      const response = await apiRequest("POST", "/api/chat", { question });
+      const response = await apiRequest("POST", "/api/chat", { 
+        question, 
+        mode: chatMode,
+        subject: subjectPersonality !== 'General' ? subjectPersonality : undefined 
+      });
       return await response.json();
     },
     onSuccess: (data) => {

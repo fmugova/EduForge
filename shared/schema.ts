@@ -38,17 +38,21 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Exam boards enum
-export const examBoardEnum = pgEnum("exam_board", ["AQA", "Edexcel", "OCR", "WJEC", "CIE", "IB"]);
+// Exam boards enum - UK focused with specifications
+export const examBoardEnum = pgEnum("exam_board", ["AQA", "Edexcel", "OCR", "WJEC", "CCEA", "CIE", "IB"]);
 
-// Resource types enum
+// Resource types enum - Enhanced for UK curriculum
 export const resourceTypeEnum = pgEnum("resource_type", [
   "presentation", 
   "worksheet", 
   "quiz", 
   "exam_paper", 
   "lesson_plan",
-  "assessment"
+  "assessment",
+  "gcse_practice",
+  "a_level_practice",
+  "revision_guide",
+  "interactive_lesson"
 ]);
 
 // Year groups enum

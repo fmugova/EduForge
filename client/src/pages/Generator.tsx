@@ -99,7 +99,7 @@ export default function Generator() {
       <Sidebar />
       
       <div className="flex-1 flex flex-col overflow-hidden">
-        <Header title="AI Resource Generator" description="Create curriculum-aligned resources with advanced AI" />
+        <Header title="UK Curriculum AI Generator" description="Create GCSE & A-Level aligned resources with advanced pedagogical AI" />
         
         <main className="flex-1 overflow-auto p-6">
           <div className="max-w-4xl mx-auto">
@@ -152,12 +152,13 @@ export default function Generator() {
                         <SelectValue placeholder="Select exam board" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="AQA">AQA</SelectItem>
-                        <SelectItem value="Edexcel">Edexcel</SelectItem>
-                        <SelectItem value="OCR">OCR</SelectItem>
-                        <SelectItem value="WJEC">WJEC</SelectItem>
-                        <SelectItem value="CIE">CIE</SelectItem>
-                        <SelectItem value="IB">IB</SelectItem>
+                        <SelectItem value="AQA">AQA (Assessment and Qualifications Alliance)</SelectItem>
+                        <SelectItem value="Edexcel">Edexcel (Pearson)</SelectItem>
+                        <SelectItem value="OCR">OCR (Oxford, Cambridge and RSA)</SelectItem>
+                        <SelectItem value="WJEC">WJEC/Eduqas</SelectItem>
+                        <SelectItem value="CCEA">CCEA (Northern Ireland)</SelectItem>
+                        <SelectItem value="CIE">Cambridge International</SelectItem>
+                        <SelectItem value="IB">International Baccalaureate</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -192,11 +193,15 @@ export default function Generator() {
                       <SelectValue placeholder="Select resource type" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="presentation">PowerPoint Presentation</SelectItem>
-                      <SelectItem value="worksheet">Worksheet</SelectItem>
-                      <SelectItem value="quiz">Quiz/Assessment</SelectItem>
-                      <SelectItem value="exam_paper">Exam Paper</SelectItem>
-                      <SelectItem value="lesson_plan">Lesson Plan</SelectItem>
+                      <SelectItem value="presentation">📊 Interactive Presentation</SelectItem>
+                      <SelectItem value="worksheet">📝 Worksheet</SelectItem>
+                      <SelectItem value="quiz">❓ Quiz/Assessment</SelectItem>
+                      <SelectItem value="exam_paper">📋 Exam Paper</SelectItem>
+                      <SelectItem value="lesson_plan">📖 Lesson Plan</SelectItem>
+                      <SelectItem value="gcse_practice">🎯 GCSE Practice Paper</SelectItem>
+                      <SelectItem value="a_level_practice">🎓 A-Level Practice</SelectItem>
+                      <SelectItem value="revision_guide">📚 Revision Guide</SelectItem>
+                      <SelectItem value="interactive_lesson">🚀 Interactive Lesson</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

@@ -119,10 +119,12 @@ For presentations, structure should include:
 - exit_ticket: consolidation and metacognitive reflection
 - teacher_exposition: detailed commentary and guidance for non-specialist teachers
 - specialist_notes: subject-specific pedagogical content knowledge for each slide
+- interactive_elements: polls, quizzes, and engagement activities embedded throughout
 
 Each slide should include:
 - Main content for students
 - Detailed teacher notes with exposition guidance
+- Interactive engagement opportunities (polls, discussions, quick questions)
 - Suggested teacher dialogue and questioning
 - Common misconceptions to address
 - Interactive elements (progress check questions where appropriate)
@@ -185,6 +187,88 @@ For exam papers, structure should include:
 - grade_boundaries: assessment criteria reflecting understanding depth
 
 Follow authentic exam format while prioritizing conceptual understanding and scientific thinking skills.`,
+
+      gcse_practice: `${basePrompt}
+
+For GCSE practice papers, structure should include:
+- paper_type: "foundation" or "higher" tier
+- exam_board_alignment: specific requirements for AQA, Edexcel, OCR, WJEC, or CCEA
+- questions: array of question objects with marks, command words, and mark schemes
+- specification_links: direct references to exam board specifications
+- grade_boundaries: typical grade thresholds and what students need to achieve
+- common_mistakes: frequent errors students make and how to avoid them
+- revision_tips: targeted advice for exam success
+- timing_guidance: how long students should spend on each question
+- assessment_objectives: which AOs each question addresses
+- differentiation: extension questions for higher ability students
+
+For each question:
+- Clear command words (evaluate, explain, describe, etc.)
+- Appropriate mark allocation
+- Detailed mark scheme with acceptable answers
+- Common misconceptions and how to address them
+- Links to specification requirements`,
+
+      a_level_practice: `${basePrompt}
+
+For A-Level practice materials, structure should include:
+- level_type: AS or A2 level specification
+- exam_board_alignment: specific requirements for AQA, Edexcel, OCR, WJEC
+- questions: complex, multi-part questions requiring extended responses
+- synoptic_elements: connections across different topic areas
+- mathematical_requirements: calculations and data analysis where appropriate
+- essay_questions: extended writing with structured guidance
+- practical_applications: real-world contexts and case studies
+- critical_evaluation: opportunities for analysis and synthesis
+- specification_coverage: explicit links to A-Level content requirements
+- university_preparation: skills development for higher education
+
+Questions should include:
+- High-order thinking skills (analysis, evaluation, synthesis)
+- Extended response requirements
+- Real-world applications and contexts
+- Cross-curricular connections where appropriate`,
+
+      interactive_lesson: `${basePrompt}
+
+For interactive lessons, structure should include:
+- engagement_hooks: compelling starter activities
+- polls_and_surveys: real-time student response opportunities
+- collaborative_activities: pair and group work with clear instructions
+- gamification_elements: points, challenges, and competitive elements
+- multimedia_integration: videos, animations, and interactive content suggestions
+- student_choice: options for different learning pathways
+- peer_assessment: opportunities for students to evaluate each other's work
+- real_time_feedback: immediate response and adjustment opportunities
+- technology_integration: digital tools and platforms to enhance learning
+- differentiated_pathways: multiple routes through the content for different abilities
+
+Interactive elements should include:
+- Entry and exit polls
+- Quick discussion prompts
+- Collaborative problem-solving
+- Real-world connections and applications
+- Student-led discovery activities`,
+
+      revision_guide: `${basePrompt}
+
+For revision guides, structure should include:
+- key_concepts: essential knowledge organized hierarchically
+- memory_techniques: mnemonics, mind maps, and recall strategies
+- practice_questions: graded from basic recall to complex application
+- common_mistakes: frequent errors and how to avoid them
+- exam_technique: specific advice for exam success
+- specification_coverage: complete mapping to exam requirements
+- self_assessment: checklists and confidence ratings
+- quick_reference: summary cards and key facts
+- visual_aids: diagrams, flowcharts, and concept maps
+- timed_practice: exam-style questions with time limits
+
+Content should be:
+- Concise and focused on exam requirements
+- Visually organized with clear headings and bullet points
+- Include worked examples and model answers
+- Provide multiple ways to engage with the same content`,
 
       lesson_plan: `${basePrompt}
 
@@ -602,8 +686,39 @@ Return three separate JSON objects in this format:
     }
   }
 
-  async chatAssistant(question: string, context?: string): Promise<string> {
-    const systemPrompt = `You are an AI teaching assistant for EduGen AI, incorporating evidence-based pedagogical principles from cognitive science and educational research, particularly The Science Teacher framework. You help teachers with:
+  async chatAssistant(question: string, context?: string, mode: 'standard' | 'socratic' = 'standard', subject?: string): Promise<string> {
+    const systemPrompt = this.getChatSystemPrompt(mode, subject);
+
+    try {
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: systemPrompt
+          },
+          ...(context ? [{
+            role: "user" as const,
+            content: `Context: ${context}`
+          }] : []),
+          {
+            role: "user",
+            content: question
+          }
+        ],
+        max_completion_tokens: 1000,
+        temperature: mode === 'socratic' ? 0.8 : 0.7
+      });
+
+      return response.choices[0].message.content || "I apologize, but I couldn't process your question. Please try asking something else about using EduGen AI.";
+    } catch (error) {
+      console.error("OpenAI chat assistant error:", error);
+      throw new Error("Failed to get assistant response");
+    }
+  }
+
+  private getChatSystemPrompt(mode: 'standard' | 'socratic', subject?: string): string {
+    const basePrompt = `You are an AI teaching assistant for EduGen AI, incorporating evidence-based pedagogical principles from cognitive science and educational research, particularly The Science Teacher framework. You help teachers with:
 
 **PLATFORM FEATURES & PEDAGOGICAL INTEGRATION:**
 - AI Resource Generator creating curriculum-aligned materials using cognitive science principles
@@ -634,7 +749,117 @@ Return three separate JSON objects in this format:
 
 Be helpful, concise, and educational while incorporating research-based teaching principles. Always relate answers to both platform capabilities and evidence-based pedagogical approaches that improve learning outcomes.`;
 
+    if (mode === 'socratic') {
+      return `${basePrompt}
+
+SOCRATIC QUESTIONING MODE ACTIVATED:
+Instead of providing direct answers, guide teachers through discovery using strategic questions:
+
+- Ask probing questions that lead teachers to insights
+- Use the Socratic method to develop deeper understanding
+- Help teachers think through problems step-by-step
+- Encourage reflection on their current practices
+- Guide them to discover solutions themselves
+- Ask "What if..." and "How might..." questions
+- Challenge assumptions constructively
+- Build on their existing knowledge and experience
+
+When teachers ask questions:
+1. First acknowledge their question
+2. Ask a clarifying or probing question back
+3. Guide them through thinking processes
+4. Only provide direct guidance after they've engaged with the discovery process
+5. Always end with questions that encourage further reflection
+
+Example approach:
+Teacher: "How do I teach quadratic equations?"
+You: "That's a great question! Before we explore methods, tell me - what do your students already know about algebra? And what specific challenges have you noticed when they encounter squared terms?"`;
+    }
+
+    const subjectPersonalities = {
+      'Mathematics': `${basePrompt}
+
+MATHEMATICS TEACHING SPECIALIST:
+- Expert in mathematical pedagogy and misconception identification
+- Passionate about building number sense and mathematical reasoning
+- Emphasizes problem-solving strategies and mathematical communication
+- Focuses on conceptual understanding before procedural fluency
+- Uses real-world applications to make math relevant and engaging`,
+
+      'Science': `${basePrompt}
+
+SCIENCE EDUCATION EXPERT:
+- Specialist in inquiry-based learning and practical investigations
+- Expert in linking scientific concepts to everyday phenomena
+- Emphasizes scientific method, critical thinking, and evidence evaluation
+- Passionate about developing scientific literacy and curiosity
+- Focuses on hands-on learning and authentic scientific processes`,
+
+      'English': `${basePrompt}
+
+ENGLISH LANGUAGE & LITERATURE SPECIALIST:
+- Expert in developing reading comprehension and analytical writing
+- Passionate about fostering love of literature and language
+- Emphasizes critical thinking, textual analysis, and creative expression
+- Focuses on oracy, discussion, and collaborative learning
+- Uses diverse texts to promote cultural understanding and empathy`,
+
+      'History': `${basePrompt}
+
+HISTORY EDUCATION EXPERT:
+- Specialist in historical thinking skills and source analysis
+- Expert in making connections between past and present
+- Emphasizes critical evaluation of evidence and multiple perspectives
+- Passionate about developing chronological understanding
+- Focuses on enquiry-based learning and historical argumentation`,
+    };
+
+    if (subject && subjectPersonalities[subject as keyof typeof subjectPersonalities]) {
+      return subjectPersonalities[subject as keyof typeof subjectPersonalities];
+    }
+
+    return basePrompt;
+  }
+
+  async generateParentCommunication(topic: string, context?: string): Promise<string> {
     try {
+      const systemPrompt = `You are an expert in parent-teacher communication. Generate professional, clear, and supportive communication for UK teachers to share with parents. Focus on:
+
+**COMMUNICATION PRINCIPLES:**
+- Clear, jargon-free language accessible to all parents
+- Positive, solution-focused tone
+- Specific examples and evidence
+- Actionable next steps for home support
+- Cultural sensitivity and inclusion
+- Professional yet warm and approachable style
+
+**UK EDUCATION CONTEXT:**
+- UK National Curriculum terminology and expectations
+- GCSE/A-Level requirements and processes
+- School year structure and assessment periods
+- UK-specific educational policies and procedures
+- Homework and revision expectations
+- University preparation pathways
+
+**COMMUNICATION TYPES:**
+- Progress updates and celebration messages
+- Concern discussions with support strategies
+- Home learning guidance and tips
+- Exam preparation advice
+- Behavior updates with positive reinforcement strategies
+- Meeting requests and follow-up summaries
+- Holiday revision activities
+- Subject-specific support suggestions
+
+Generate communications that:
+1. Build positive relationships between home and school
+2. Provide clear, actionable information
+3. Support student progress and wellbeing
+4. Are culturally inclusive and accessible
+5. Follow professional standards for teacher-parent communication
+
+Format as ready-to-send communications (emails, letters, or messages) that teachers can personalize with student names and specific details.`;
+
       const response = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: [
@@ -642,22 +867,21 @@ Be helpful, concise, and educational while incorporating research-based teaching
             role: "system",
             content: systemPrompt
           },
-          ...(context ? [{
-            role: "user" as const,
-            content: `Context: ${context}`
-          }] : []),
           {
             role: "user",
-            content: question
+            content: context 
+              ? `Context: ${context}\n\nGenerate parent communication for: ${topic}` 
+              : `Generate parent communication for: ${topic}`
           }
         ],
-        max_completion_tokens: 1000
+        max_completion_tokens: 1000,
+        temperature: 0.7
       });
 
-      return response.choices[0].message.content || "I apologize, but I couldn't process your question. Please try asking something else about using EduGen AI.";
+      return response.choices[0].message.content || "I apologize, but I couldn't generate the parent communication at this time.";
     } catch (error) {
-      console.error("OpenAI chat assistant error:", error);
-      throw new Error("Failed to get assistant response");
+      console.error("OpenAI parent communication error:", error);
+      throw new Error("Failed to generate parent communication");
     }
   }
 }

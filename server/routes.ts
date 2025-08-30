@@ -537,7 +537,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI Chat Assistant endpoint
   app.post("/api/chat", isAuthenticated, async (req: any, res) => {
     try {
-      const { question, context } = req.body;
+      const { question, context, mode, subject } = req.body;
       
       if (!question || typeof question !== 'string') {
         return res.status(400).json({ error: "Question is required" });
@@ -547,10 +547,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const sanitizedQuestion = sanitizeChatInput(question);
       const sanitizedContext = context ? sanitizeEducationalContent(context) : undefined;
 
-      const response = await openaiService.chatAssistant(sanitizedQuestion, sanitizedContext);
-      
-      // Note: AI response should already be safe, but we trust the AI model output
-      res.json({ response });
+      if (mode === 'parent_communication') {
+        // Handle parent communication generation
+        const parentCommunication = await openaiService.generateParentCommunication(sanitizedQuestion, sanitizedContext);
+        res.json({ response: parentCommunication });
+      } else {
+        // Handle standard and socratic modes
+        const response = await openaiService.chatAssistant(sanitizedQuestion, sanitizedContext, mode, subject);
+        res.json({ response });
+      }
     } catch (error) {
       console.error("Error with chat assistant:", error);
       if (error instanceof Error && error.message.includes('sanitization')) {
