@@ -12,11 +12,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import AIGenerationModal from "@/components/AIGenerationModal";
+import BloomsQuestionsModal from "@/components/BloomsQuestionsModal";
 
 export default function Generator() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [showGenerationModal, setShowGenerationModal] = useState(false);
+  const [showBloomsModal, setShowBloomsModal] = useState(false);
   const [generationForm, setGenerationForm] = useState({
     subject: "",
     examBoard: "",
@@ -299,8 +301,8 @@ export default function Generator() {
                   </div>
                 </div>
 
-                {/* Generate Button */}
-                <div className="pt-4 border-t border-border">
+                {/* Generate Buttons */}
+                <div className="pt-4 border-t border-border space-y-3">
                   <Button 
                     className="w-full py-6 text-lg" 
                     onClick={handleGenerate}
@@ -309,6 +311,26 @@ export default function Generator() {
                   >
                     <i className="fas fa-magic mr-2"></i>
                     {generateResourceMutation.isPending ? "Generating Resource..." : "Generate Resource with AI"}
+                  </Button>
+                  
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-background px-2 text-muted-foreground">
+                        Or use specialized generators
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <Button 
+                    variant="outline"
+                    className="w-full py-4" 
+                    onClick={() => setShowBloomsModal(true)}
+                    data-testid="button-blooms-questions"
+                  >
+                    🎯 <span className="ml-2">Generate Bloom's Taxonomy Questions</span>
                   </Button>
                 </div>
               </CardContent>
@@ -321,6 +343,11 @@ export default function Generator() {
         open={showGenerationModal} 
         onClose={() => setShowGenerationModal(false)}
         isGenerating={generateResourceMutation.isPending}
+      />
+      
+      <BloomsQuestionsModal 
+        open={showBloomsModal}
+        onOpenChange={setShowBloomsModal}
       />
     </div>
   );

@@ -1006,6 +1006,162 @@ Create a detailed, sequenced curriculum plan that ensures progression and exam r
       throw new Error("Failed to generate curriculum plan");
     }
   }
+
+  async generateBloomsQuestions(data: {
+    topic: string;
+    subject: string;
+    yearGroup: string;
+    examBoard: string;
+    questionsPerLevel?: number;
+    includeMarkScheme?: boolean;
+  }): Promise<any> {
+    try {
+      const questionsPerLevel = data.questionsPerLevel || 3;
+      
+      const systemPrompt = `You are an expert educational assessment designer specializing in Bloom's Revised Taxonomy. Generate comprehensive questions that target all six cognitive levels, ensuring progression from lower-order to higher-order thinking skills.
+
+**BLOOM'S TAXONOMY FRAMEWORK:**
+
+**1. REMEMBER (Knowledge)**
+- Key Verbs: Recall, list, define, identify, recognize, repeat, name, state
+- Focus: Retrieving relevant knowledge from long-term memory
+- Question Types: Factual recall, definitions, basic identification
+
+**2. UNDERSTAND (Comprehension)**  
+- Key Verbs: Summarize, explain, interpret, classify, compare, exemplify, paraphrase, translate
+- Focus: Constructing meaning from instructional messages
+- Question Types: Explanations, comparisons, classifications, examples
+
+**3. APPLY (Application)**
+- Key Verbs: Use, implement, demonstrate, solve, execute, perform, carry out
+- Focus: Using procedures to carry out tasks or solve problems
+- Question Types: Problem-solving, practical applications, demonstrations
+
+**4. ANALYZE (Analysis)**
+- Key Verbs: Differentiate, organize, attribute, compare, contrast, deconstruct, outline, structure
+- Focus: Breaking material into constituent parts and determining relationships
+- Question Types: Cause and effect, comparisons, categorization, pattern identification
+
+**5. EVALUATE (Evaluation)**
+- Key Verbs: Judge, critique, assess, defend, justify, appraise, argue, support
+- Focus: Making judgments based on criteria and standards
+- Question Types: Critical evaluation, justification, assessment, critique
+
+**6. CREATE (Synthesis)**
+- Key Verbs: Design, generate, plan, produce, construct, develop, formulate, compose
+- Focus: Putting elements together to form a coherent whole
+- Question Types: Design tasks, creative projects, hypothesis formation, planning
+
+**SUBJECT-SPECIFIC CONSIDERATIONS for ${data.subject}:**
+- Align with ${data.examBoard} specification requirements
+- Consider ${data.yearGroup} cognitive development level
+- Include subject-specific terminology and concepts
+- Ensure questions build on prior knowledge appropriately
+- Incorporate real-world applications where relevant
+
+**OUTPUT REQUIREMENTS:**
+Generate exactly ${questionsPerLevel} questions for each Bloom's level (${questionsPerLevel * 6} total questions).
+
+Return as JSON:
+{
+  "topic": "${data.topic}",
+  "subject": "${data.subject}",
+  "yearGroup": "${data.yearGroup}",
+  "examBoard": "${data.examBoard}",
+  "totalQuestions": ${questionsPerLevel * 6},
+  "bloomsLevels": {
+    "remember": {
+      "description": "Knowledge recall and recognition",
+      "cognitiveLevel": "Lower-order thinking",
+      "questions": [
+        {
+          "question": "question text",
+          "bloomsVerb": "primary verb used",
+          "difficulty": "foundation/core/extension",
+          "estimatedTime": "minutes",
+          "markScheme": "brief marking guidance if requested"
+        }
+      ]
+    },
+    "understand": {
+      "description": "Comprehension and meaning-making",
+      "cognitiveLevel": "Lower-order thinking", 
+      "questions": [...]
+    },
+    "apply": {
+      "description": "Using knowledge in new situations",
+      "cognitiveLevel": "Higher-order thinking",
+      "questions": [...]
+    },
+    "analyze": {
+      "description": "Breaking down and examining relationships",
+      "cognitiveLevel": "Higher-order thinking",
+      "questions": [...]
+    },
+    "evaluate": {
+      "description": "Making judgments and assessments",
+      "cognitiveLevel": "Higher-order thinking", 
+      "questions": [...]
+    },
+    "create": {
+      "description": "Producing original work and ideas",
+      "cognitiveLevel": "Higher-order thinking",
+      "questions": [...]
+    }
+  },
+  "assessmentGuidance": {
+    "progressionNotes": "How questions build from simple to complex",
+    "differentiationTips": "Suggestions for supporting different ability levels",
+    "extensionActivities": "Ideas for further challenge"
+  }
+}
+
+**QUALITY STANDARDS:**
+1. Questions must be clear, unambiguous, and age-appropriate
+2. Ensure authentic cognitive demand for each Bloom's level
+3. Include a mix of difficulty levels within each category
+4. Questions should be curriculum-relevant and purposeful
+5. Avoid trivial or leading questions
+6. Include practical, real-world applications where possible`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system", 
+            content: systemPrompt
+          },
+          {
+            role: "user",
+            content: `Generate ${questionsPerLevel} comprehensive questions for each level of Bloom's Taxonomy on the topic: "${data.topic}"
+
+Subject: ${data.subject}
+Year Group: ${data.yearGroup}
+Exam Board: ${data.examBoard}
+Questions per Bloom's level: ${questionsPerLevel}
+Include mark scheme guidance: ${data.includeMarkScheme ? 'Yes' : 'No'}
+
+Ensure questions are:
+- Aligned with ${data.examBoard} curriculum standards
+- Appropriate for ${data.yearGroup} cognitive level
+- Progressively challenging within each Bloom's level
+- Authentic to the subject domain
+- Practical and applicable to real-world contexts
+
+Focus on creating high-quality, educationally valuable questions that teachers can use for assessment, homework, or classroom activities.`
+          }
+        ],
+        response_format: { type: "json_object" },
+        max_completion_tokens: 8000,
+        temperature: 0.4
+      });
+
+      return JSON.parse(response.choices[0].message.content || "{}");
+    } catch (error) {
+      console.error("Bloom's taxonomy questions generation error:", error);
+      throw new Error("Failed to generate Bloom's taxonomy questions");
+    }
+  }
 }
 
 export const openaiService = new OpenAIService();

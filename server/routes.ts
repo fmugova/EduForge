@@ -635,6 +635,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bloom's Taxonomy Questions Generation endpoint
+  app.post("/api/generate-blooms-questions", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { topic, subject, yearGroup, examBoard, questionsPerLevel, includeMarkScheme } = req.body;
+
+      if (!topic || !subject || !yearGroup) {
+        return res.status(400).json({ error: "Topic, subject, and year group are required" });
+      }
+
+      // Generate Bloom's taxonomy questions
+      const bloomsQuestions = await openaiService.generateBloomsQuestions({
+        topic,
+        subject,
+        yearGroup,
+        examBoard: examBoard || 'AQA',
+        questionsPerLevel: questionsPerLevel || 3,
+        includeMarkScheme: includeMarkScheme || false
+      });
+
+      // Create resource entry
+      const resource = await storage.createResource({
+        title: `Bloom's Taxonomy Questions: ${topic}`,
+        description: `Comprehensive questions across all six levels of Bloom's Taxonomy for ${subject}`,
+        content: JSON.stringify(bloomsQuestions),
+        type: "quiz",
+        subject,
+        examBoard: examBoard || 'AQA',
+        yearGroup,
+        topic,
+        learningObjectives: [
+          "Demonstrate knowledge recall and recognition",
+          "Show comprehension and understanding", 
+          "Apply knowledge to new situations",
+          "Analyze relationships and patterns",
+          "Evaluate and make judgments",
+          "Create original solutions and ideas"
+        ],
+        priorKnowledge: [`Basic understanding of ${topic}`, `${yearGroup} level ${subject} knowledge`],
+        isPublic: false,
+        createdBy: userId,
+        metadata: {
+          generated_at: new Date().toISOString(),
+          bloom_levels: 6,
+          total_questions: bloomsQuestions.totalQuestions || (questionsPerLevel || 3) * 6,
+          content_source: "bloom_taxonomy_ai",
+          question_types: ["remember", "understand", "apply", "analyze", "evaluate", "create"]
+        }
+      });
+
+      // Track generation history
+      await storage.createGenerationHistory({
+        userId,
+        resourceId: resource.id,
+        prompt: `Bloom's Taxonomy questions for ${topic}`,
+        generatedContent: JSON.stringify(bloomsQuestions),
+        metadata: {
+          bloom_levels: 6,
+          questions_per_level: questionsPerLevel || 3,
+          include_mark_scheme: includeMarkScheme || false
+        }
+      });
+
+      res.json({
+        resource,
+        bloomsQuestions
+      });
+    } catch (error) {
+      console.error("Error generating Bloom's taxonomy questions:", error);
+      res.status(500).json({ error: "Failed to generate Bloom's taxonomy questions" });
+    }
+  });
+
   // AI Chat Assistant endpoint
   app.post("/api/chat", isAuthenticated, async (req: any, res) => {
     try {
