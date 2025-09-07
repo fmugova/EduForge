@@ -97,7 +97,7 @@ export async function downloadAsWord(resource: any) {
           new Paragraph({ text: '' }), // Empty line
           
           // Content
-          ...(resource.content ? parseContentForWord(resource.content) : [
+          ...(resource.content ? await parseContentForWord(resource.content) : [
             new Paragraph({ 
               children: [
                 new TextRun({
@@ -178,7 +178,9 @@ export async function downloadAsPowerPoint(resource: any) {
               fontSize: 24, bold: true
             });
             if (section.content) {
-              sectionSlide.addText(section.content, {
+              // Handle long content by truncating if necessary
+              const content = section.content.length > 500 ? section.content.substring(0, 500) + '...' : section.content;
+              sectionSlide.addText(content, {
                 x: 0.5, y: 1.5, w: 9, h: 5,
                 fontSize: 16
               });
@@ -208,13 +210,23 @@ export async function downloadAsPowerPoint(resource: any) {
           });
         }
       } catch (e) {
-        console.warn('Could not parse content for PowerPoint');
+        console.warn('Could not parse content for PowerPoint', e);
+        // Create a basic content slide with plain text
         const contentSlide = pptx.addSlide();
         contentSlide.addText('Content', {
           x: 0.5, y: 0.5, w: 9, h: 1,
           fontSize: 24, bold: true
         });
-        contentSlide.addText(resource.content.toString(), {
+        
+        // Handle content safely
+        let contentText = '';
+        if (typeof resource.content === 'string') {
+          contentText = resource.content.length > 1000 ? resource.content.substring(0, 1000) + '...' : resource.content;
+        } else {
+          contentText = JSON.stringify(resource.content, null, 2).substring(0, 1000);
+        }
+        
+        contentSlide.addText(contentText, {
           x: 0.5, y: 1.5, w: 9, h: 5,
           fontSize: 14
         });
@@ -238,8 +250,8 @@ export async function downloadAsPowerPoint(resource: any) {
   }
 }
 
-function parseContentForWord(content: string) {
-  const { Paragraph, TextRun, HeadingLevel } = require('docx');
+async function parseContentForWord(content: string) {
+  const { Paragraph, TextRun, HeadingLevel } = await import('docx');
   
   try {
     const parsedContent = typeof content === 'string' ? JSON.parse(content) : content;
@@ -253,16 +265,30 @@ function parseContentForWord(content: string) {
         }));
         
         if (section.content) {
-          paragraphs.push(new Paragraph({ text: section.content }));
+          // Split long content into multiple paragraphs for better readability
+          const content = section.content;
+          if (content.length > 500) {
+            const chunks = content.match(/.{1,500}(\s|$)/g) || [content];
+            chunks.forEach((chunk: string) => {
+              paragraphs.push(new Paragraph({ 
+                children: [new TextRun({ text: chunk.trim(), size: 22 })]
+              }));
+            });
+          } else {
+            paragraphs.push(new Paragraph({ 
+              children: [new TextRun({ text: content, size: 22 })]
+            }));
+          }
         }
         
         if (section.activities && Array.isArray(section.activities)) {
           paragraphs.push(new Paragraph({ 
-            children: [new TextRun({ text: 'Activities:', bold: true })]
+            children: [new TextRun({ text: 'Activities:', bold: true, size: 22 })]
           }));
           section.activities.forEach((activity: any, actIndex: number) => {
+            const activityText = `${actIndex + 1}. ${activity.title || activity.description || activity}`;
             paragraphs.push(new Paragraph({ 
-              text: `${actIndex + 1}. ${activity.title || activity.description || activity}`
+              children: [new TextRun({ text: activityText, size: 20 })]
             }));
           });
         }
@@ -298,7 +324,11 @@ function parseContentForWord(content: string) {
     
     return paragraphs.length > 0 ? paragraphs : [new Paragraph({ text: content })];
   } catch (e) {
-    return [new Paragraph({ text: content })];
+    console.error('Error parsing content for Word:', e);
+    // Create simple fallback content
+    return [new Paragraph({ 
+      children: [new TextRun({ text: typeof content === 'string' ? content : 'Content not available', size: 24 })]
+    })];
   }
 }
 
