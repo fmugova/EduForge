@@ -303,28 +303,65 @@ export default function Generator() {
                   
                   {(generationForm.subject === "Science" || generationForm.subject === "Physics" || 
                     generationForm.subject === "Chemistry" || generationForm.subject === "Biology") && (
-                    <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-                      <div className="flex items-start gap-3">
-                        <div className="w-6 h-6 bg-blue-100 dark:bg-blue-800 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                          🧪
+                    <div className="space-y-3">
+                      <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                        <div className="flex items-start gap-3">
+                          <div className="w-6 h-6 bg-blue-100 dark:bg-blue-800 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                            🧪
+                          </div>
+                          <div>
+                            <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-1">
+                              Evidence-Based Science Teaching
+                            </h4>
+                            <p className="text-sm text-blue-800 dark:text-blue-200 mb-2">
+                              This resource will automatically incorporate <strong>Best Evidence Science Teaching (BEST)</strong> principles:
+                            </p>
+                            <ul className="text-xs text-blue-700 dark:text-blue-300 space-y-1">
+                              <li>• Diagnostic questions to reveal common misconceptions</li>
+                              <li>• Appropriately sequenced learning progression</li>
+                              <li>• Response activities to challenge misunderstandings</li>
+                              <li>• Constructivist teaching approaches</li>
+                              <li>• Research-based practical investigations</li>
+                            </ul>
+                            <p className="text-xs text-blue-600 dark:text-blue-400 mt-2 italic">
+                              Based on University of York Science Education Group research
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-1">
-                            Evidence-Based Science Teaching
-                          </h4>
-                          <p className="text-sm text-blue-800 dark:text-blue-200 mb-2">
-                            This resource will automatically incorporate <strong>Best Evidence Science Teaching (BEST)</strong> principles:
-                          </p>
-                          <ul className="text-xs text-blue-700 dark:text-blue-300 space-y-1">
-                            <li>• Diagnostic questions to reveal common misconceptions</li>
-                            <li>• Appropriately sequenced learning progression</li>
-                            <li>• Response activities to challenge misunderstandings</li>
-                            <li>• Constructivist teaching approaches</li>
-                            <li>• Research-based practical investigations</li>
-                          </ul>
-                          <p className="text-xs text-blue-600 dark:text-blue-400 mt-2 italic">
-                            Based on University of York Science Education Group research
-                          </p>
+                      </div>
+                      
+                      <div className="p-4 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg">
+                        <div className="flex items-start gap-3">
+                          <div className="w-6 h-6 bg-emerald-100 dark:bg-emerald-800 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                            🎯
+                          </div>
+                          <div>
+                            <h4 className="font-medium text-emerald-900 dark:text-emerald-100 mb-1">
+                              Ark Science Mastery Framework
+                            </h4>
+                            <p className="text-sm text-emerald-800 dark:text-emerald-200 mb-2">
+                              Resources follow the <strong>four elements of excellent science education</strong>:
+                            </p>
+                            <div className="grid grid-cols-2 gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+                              <div>• Factual & conceptual understanding</div>
+                              <div>• Language & communication</div>
+                              <div>• Maths, practical & enquiry skills</div>
+                              <div>• Application of knowledge & skills</div>
+                            </div>
+                            {(generationForm.resourceType === "lesson_plan" || generationForm.resourceType === "basic_presentation" || generationForm.resourceType === "presentation") && (
+                              <>
+                                <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-2 mb-1">
+                                  <strong>7-Part Lesson Structure:</strong>
+                                </p>
+                                <div className="text-xs text-emerald-600 dark:text-emerald-400 space-y-0.5">
+                                  <div>Do Now → Fix It → Introduction → Check → Talk Task → Activity → Exit Ticket</div>
+                                </div>
+                              </>
+                            )}
+                            <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2 italic">
+                              Based on Ark Curriculum Plus Science Mastery proven framework
+                            </p>
+                          </div>
                         </div>
                       </div>
                     </div>

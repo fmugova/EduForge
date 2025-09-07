@@ -324,6 +324,12 @@ Topic: ${request.topic}`;
       prompt += `\n${bestFramework}`;
     }
 
+    // Add Ark Science Mastery framework
+    const arkFramework = this.addArkScienceMasteryFramework(request.resourceType, request.subject);
+    if (arkFramework) {
+      prompt += `\n${arkFramework}`;
+    }
+
     prompt += `\n\nEnsure the content:
 - Aligns with ${request.examBoard} specifications
 - Is appropriate for ${request.yearGroup} students
@@ -1271,7 +1277,16 @@ Create a resource that demonstrates evidence-based practice and supports effecti
         temperature: 0.3
       });
 
-      return response.choices[0].message.content || "Resource content generated with BEST principles";
+      const result = JSON.parse(response.choices[0].message.content || "{}");
+      
+      // Add Ark Science Mastery metadata
+      if (result.metadata) {
+        result.metadata.pedagogical_framework = "BEST + Ark Science Mastery";
+        result.metadata.lesson_structure = "7-part Ark framework";
+        result.metadata.curriculum_principles = "Four elements of science education";
+      }
+      
+      return result;
     } catch (error) {
       console.error("BEST resource generation error:", error);
       throw new Error("Failed to generate evidence-based resource");
@@ -1304,6 +1319,97 @@ For ${subject} teaching, incorporate these research-proven approaches:
 - Include metacognitive reflection opportunities
 
 This follows University of York Science Education Group BEST research.`;
+  }
+
+  // Ark Curriculum Plus Science Mastery framework integration
+  private addArkScienceMasteryFramework(resourceType: string, subject: string): string {
+    const isScience = ["Science", "Physics", "Chemistry", "Biology"].includes(subject);
+    
+    if (!isScience) {
+      return "";
+    }
+
+    let arkFramework = `
+**ARK SCIENCE MASTERY FRAMEWORK INTEGRATION:**
+
+Incorporate the four key elements of excellent science education:
+
+1. **FACTUAL AND CONCEPTUAL UNDERSTANDING**
+   - Develop accurate factual knowledge and deep conceptual understanding
+   - Establish clear links between topics and concepts
+   - Enable movement between different scientific representations
+   - Show how scientific understanding evolves over time
+
+2. **LANGUAGE AND COMMUNICATION**
+   - Develop confident use of scientific vocabulary and terminology
+   - Enable students to present scientific information accurately
+   - Facilitate meaningful scientific discussions
+   - Build scientific literacy through explicit vocabulary instruction
+
+3. **MATHS, PRACTICAL, AND ENQUIRY SKILLS**
+   - Develop practical investigation skills
+   - Build procedural knowledge for scientific methods
+   - Encourage numerical thinking and mathematical applications
+   - Evaluate experimental design and methodology
+
+4. **APPLICATION OF KNOWLEDGE AND SKILLS**
+   - Use knowledge and skills in new contexts
+   - Answer questions and solve problems using scientific understanding
+   - Explain observations using scientific principles
+   - Connect learning to real-world applications
+
+**CURRICULUM SEQUENCING PRINCIPLES:**
+- Ensure well-sequenced and ambitious content
+- Build knowledge progressively unit by unit
+- Prepare students systematically for GCSE success
+- Create clear learning progressions within and between topics`;
+
+    if (resourceType === "lesson_plan" || resourceType === "basic_presentation" || resourceType === "presentation") {
+      arkFramework += `
+
+**ARK LESSON STRUCTURE (7-part framework):**
+
+1. **DO NOW** (5 minutes)
+   - Retrieval practice activity to activate prior knowledge
+   - Low-stakes quiz or quick review of previous learning
+   - Gets students immediately focused on learning
+
+2. **FIX IT** (5-10 minutes)  
+   - Address misconceptions or gaps from previous learning
+   - Targeted mini-teaching based on assessment data
+   - Reteach key concepts that students struggled with
+
+3. **INTRODUCTION** (5-10 minutes)
+   - Clear learning objectives and success criteria
+   - Connect to prior knowledge and bigger picture
+   - Establish relevance and context for new learning
+
+4. **CHECK FOR UNDERSTANDING** (Throughout)
+   - Regular formative assessment checkpoints
+   - Use techniques like think-pair-share, mini whiteboards
+   - Ensure all students are progressing before moving on
+
+5. **TALK TASK** (5-10 minutes)
+   - Structured discussion using scientific vocabulary
+   - Students explain concepts to each other
+   - Develop oracy and scientific communication skills
+
+6. **ACTIVITY** (20-25 minutes)
+   - Core learning activity with clear learning focus
+   - Could be practical work, problem-solving, or concept development
+   - Differentiated to meet all students' needs
+
+7. **EXIT TICKET** (5 minutes)
+   - Quick assessment of lesson objectives
+   - Identify what students have learned and any remaining gaps
+   - Inform planning for subsequent lessons`;
+    }
+
+    arkFramework += `
+
+Based on Ark Curriculum Plus Science Mastery proven framework.`;
+
+    return arkFramework;
   }
 }
 
