@@ -195,6 +195,7 @@ export default function Generator() {
                       <SelectValue placeholder="Select resource type" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="basic_presentation">🎞️ Presentation</SelectItem>
                       <SelectItem value="presentation">📊 Interactive Presentation</SelectItem>
                       <SelectItem value="worksheet">📝 Worksheet</SelectItem>
                       <SelectItem value="quiz">❓ Quiz/Assessment</SelectItem>
