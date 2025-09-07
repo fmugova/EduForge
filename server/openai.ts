@@ -1279,11 +1279,11 @@ Create a resource that demonstrates evidence-based practice and supports effecti
 
       const result = JSON.parse(response.choices[0].message.content || "{}");
       
-      // Add Ark Science Mastery metadata
+      // Add pedagogical metadata
       if (result.metadata) {
-        result.metadata.pedagogical_framework = "BEST + Ark Science Mastery";
-        result.metadata.lesson_structure = "7-part Ark framework";
-        result.metadata.curriculum_principles = "Four elements of science education";
+        result.metadata.pedagogical_approach = "Advanced science teaching methodology";
+        result.metadata.lesson_structure = "Research-based lesson framework";
+        result.metadata.curriculum_principles = "Evidence-based science education";
       }
       
       return result;
@@ -1300,7 +1300,7 @@ Create a resource that demonstrates evidence-based practice and supports effecti
     }
 
     return `
-**EVIDENCE-BASED TEACHING INTEGRATION (BEST METHODOLOGY):**
+**ADVANCED SCIENCE TEACHING METHODOLOGY:**
 
 For ${subject} teaching, incorporate these research-proven approaches:
 
@@ -1318,7 +1318,7 @@ For ${subject} teaching, incorporate these research-proven approaches:
 - Design activities that create cognitive conflict with common misconceptions
 - Include metacognitive reflection opportunities
 
-This follows University of York Science Education Group BEST research.`;
+These approaches are based on educational research and proven classroom practice.`;
   }
 
   // Ark Curriculum Plus Science Mastery framework integration
@@ -1330,7 +1330,7 @@ This follows University of York Science Education Group BEST research.`;
     }
 
     let arkFramework = `
-**ARK SCIENCE MASTERY FRAMEWORK INTEGRATION:**
+**COMPREHENSIVE SCIENCE EDUCATION FRAMEWORK:**
 
 Incorporate the four key elements of excellent science education:
 
@@ -1367,7 +1367,7 @@ Incorporate the four key elements of excellent science education:
     if (resourceType === "lesson_plan" || resourceType === "basic_presentation" || resourceType === "presentation") {
       arkFramework += `
 
-**ARK LESSON STRUCTURE (7-part framework):**
+**STRUCTURED LESSON FRAMEWORK (7-part approach):**
 
 1. **DO NOW** (5 minutes)
    - Retrieval practice activity to activate prior knowledge
@@ -1407,7 +1407,7 @@ Incorporate the four key elements of excellent science education:
 
     arkFramework += `
 
-Based on Ark Curriculum Plus Science Mastery proven framework.`;
+These principles are derived from effective science teaching research and proven classroom practice.`;
 
     return arkFramework;
   }
