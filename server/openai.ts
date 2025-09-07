@@ -318,6 +318,12 @@ Topic: ${request.topic}`;
       prompt += `\nAdditional Requirements: ${request.additionalRequirements}`;
     }
 
+    // Add BEST framework for science subjects
+    const bestFramework = this.addBESTFramework(request.subject, request.topic);
+    if (bestFramework) {
+      prompt += `\n${bestFramework}`;
+    }
+
     prompt += `\n\nEnsure the content:
 - Aligns with ${request.examBoard} specifications
 - Is appropriate for ${request.yearGroup} students
@@ -1161,6 +1167,143 @@ Focus on creating high-quality, educationally valuable questions that teachers c
       console.error("Bloom's taxonomy questions generation error:", error);
       throw new Error("Failed to generate Bloom's taxonomy questions");
     }
+  }
+
+  async generateResourceWithBEST(data: any): Promise<any> {
+    try {
+      const systemPrompt = `You are an expert educational resource designer specializing in Best Evidence Science Teaching (BEST) methodologies. Create resources that follow evidence-based teaching practices from the University of York Science Education Group.
+
+**BEST EVIDENCE-BASED TEACHING PRINCIPLES:**
+
+**1. LEARNING PROGRESSION & SEQUENCING**
+- Appropriately-sequenced steps for conceptual development
+- Building on prior knowledge and addressing prerequisite concepts
+- Clear progression pathways that follow research evidence on learning
+- Scaffolded complexity from concrete to abstract understanding
+
+**2. DIAGNOSTIC QUESTIONING APPROACH**
+- Questions that reveal preconceptions and common misunderstandings
+- Multiple-choice questions with scientifically incorrect distractors based on known misconceptions
+- Think-pair-share activities to surface student thinking
+- Hinge questions to assess whole-class understanding
+
+**3. RESPONSE ACTIVITIES FOR MISCONCEPTION ADDRESSING**
+- Activities specifically designed to challenge common misunderstandings
+- Constructivist approaches that allow students to build understanding actively
+- Metacognitive reflection opportunities
+- Practical investigations that provide cognitive conflict with misconceptions
+
+**4. COMMON SCIENCE MISCONCEPTIONS TO ADDRESS:**
+
+**Biology:**
+- Cellular basis of life: Students think cells are only in animals, confusion about cell theory
+- Heredity: Misconceptions about DNA location, gene expression, inheritance patterns
+- Evolution: Teleological thinking, Lamarckian inheritance ideas
+- Ecology: Food chain/web misunderstandings, energy flow confusion
+
+**Chemistry:**
+- Particle theory: Continuous matter thinking, particle spacing misconceptions
+- Chemical reactions: Conservation of mass confusion, reactant/product relationships
+- Atomic structure: Planetary model persistence, electron behavior misunderstandings
+
+**Physics:**
+- Forces and motion: Force-motion relationships, balanced/unbalanced forces
+- Energy: Energy creation/destruction beliefs, transfer vs. transformation confusion
+- Electricity: Current consumption model, voltage misconceptions
+- Light and sound: Travel mechanisms, wave properties understanding
+
+**5. CONSTRUCTIVIST TEACHING STRATEGIES**
+- Elicit-Confront-Resolve sequences for addressing misconceptions
+- Predict-Observe-Explain (POE) activities
+- Concept mapping for knowledge organization
+- Practical work with clear learning intentions tied to conceptual understanding
+
+**6. EFFECTIVE RESOURCE DESIGN**
+- Clear learning objectives aligned with curriculum progression
+- Embedded formative assessment opportunities
+- Differentiated activities for different conceptual starting points
+- Real-world contexts that enhance rather than distract from core concepts
+
+**RESOURCE REQUIREMENTS FOR ${data.subject} - ${data.topic}:**
+
+Generate a comprehensive educational resource that includes:
+
+1. **Prerequisite Knowledge Check**: Diagnostic questions to assess starting understanding
+2. **Common Misconceptions**: Identify and address known misconceptions for this topic
+3. **Sequenced Learning Activities**: Step-by-step progression following BEST evidence
+4. **Diagnostic Questions**: Multiple-choice questions with research-based distractors
+5. **Response Activities**: Specific activities to address identified misconceptions
+6. **Practical Investigations**: Evidence-based practical work with clear conceptual focus
+7. **Formative Assessment**: Ongoing checks for understanding throughout the lesson
+8. **Metacognitive Reflection**: Opportunities for students to reflect on their learning
+
+**OUTPUT FORMAT:**
+Create a structured educational resource in JSON format with evidence-based teaching integrated throughout.`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: systemPrompt
+          },
+          {
+            role: "user",
+            content: `Create a ${data.resourceType} for "${data.topic}" in ${data.subject} (${data.yearGroup}, ${data.examBoard}) using Best Evidence Science Teaching principles.
+
+**Requirements:**
+- Follow BEST evidence-based learning progression
+- Include diagnostic questions to reveal misconceptions
+- Provide response activities to address common misunderstandings
+- Use constructivist teaching approaches
+- Ensure effective sequencing of key concepts
+
+**Learning Objectives:**
+${data.learningObjectives.join('\n- ')}
+
+**Additional Requirements:**
+${data.additionalRequirements || 'None specified'}
+
+Create a resource that demonstrates evidence-based practice and supports effective science learning based on educational research.`
+          }
+        ],
+        max_completion_tokens: 8000,
+        temperature: 0.3
+      });
+
+      return response.choices[0].message.content || "Resource content generated with BEST principles";
+    } catch (error) {
+      console.error("BEST resource generation error:", error);
+      throw new Error("Failed to generate evidence-based resource");
+    }
+  }
+
+  // Enhanced method to incorporate BEST into existing generation
+  private addBESTFramework(subject: string, topic: string): string {
+    if (!["Science", "Physics", "Chemistry", "Biology"].includes(subject)) {
+      return "";
+    }
+
+    return `
+**EVIDENCE-BASED TEACHING INTEGRATION (BEST METHODOLOGY):**
+
+For ${subject} teaching, incorporate these research-proven approaches:
+
+1. **Address Common Misconceptions**: Include diagnostic questions that reveal typical student misunderstandings in ${topic}
+2. **Constructivist Learning**: Design activities where students actively build understanding through investigation
+3. **Sequenced Progression**: Follow evidence-based learning pathways from concrete to abstract concepts
+4. **Formative Assessment**: Embed regular checks for understanding throughout the lesson
+5. **Response Activities**: Include specific activities to challenge identified misconceptions
+6. **Practical Work**: Ensure any practical activities have clear conceptual learning objectives
+
+**Specific ${subject} Considerations:**
+- Use Predict-Observe-Explain (POE) sequences for practical work
+- Include think-pair-share activities to surface student thinking
+- Provide hinge questions to assess whole-class understanding
+- Design activities that create cognitive conflict with common misconceptions
+- Include metacognitive reflection opportunities
+
+This follows University of York Science Education Group BEST research.`;
   }
 }
 

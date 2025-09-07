@@ -299,6 +299,35 @@ export default function Generator() {
                       onChange={(e) => setGenerationForm(prev => ({ ...prev, additionalRequirements: e.target.value }))}
                     />
                   </div>
+                  
+                  {(generationForm.subject === "Science" || generationForm.subject === "Physics" || 
+                    generationForm.subject === "Chemistry" || generationForm.subject === "Biology") && (
+                    <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                      <div className="flex items-start gap-3">
+                        <div className="w-6 h-6 bg-blue-100 dark:bg-blue-800 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                          🧪
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-1">
+                            Evidence-Based Science Teaching
+                          </h4>
+                          <p className="text-sm text-blue-800 dark:text-blue-200 mb-2">
+                            This resource will automatically incorporate <strong>Best Evidence Science Teaching (BEST)</strong> principles:
+                          </p>
+                          <ul className="text-xs text-blue-700 dark:text-blue-300 space-y-1">
+                            <li>• Diagnostic questions to reveal common misconceptions</li>
+                            <li>• Appropriately sequenced learning progression</li>
+                            <li>• Response activities to challenge misunderstandings</li>
+                            <li>• Constructivist teaching approaches</li>
+                            <li>• Research-based practical investigations</li>
+                          </ul>
+                          <p className="text-xs text-blue-600 dark:text-blue-400 mt-2 italic">
+                            Based on University of York Science Education Group research
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Generate Buttons */}
