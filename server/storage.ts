@@ -5,6 +5,7 @@ import {
   analytics,
   curriculumPlans,
   curriculumUnits,
+  plannerEntries,
   type User,
   type UpsertUser,
   type Resource,
@@ -61,6 +62,13 @@ export interface IStorage {
   createCurriculumPlan(data: InsertCurriculumPlan): Promise<CurriculumPlan>;
   getCurriculumUnits(curriculumPlanId: string): Promise<CurriculumUnit[]>;
   createCurriculumUnit(data: InsertCurriculumUnit): Promise<CurriculumUnit>;
+  
+  // Planner entry operations
+  getPlannerEntries(userId: string, startDate?: string, endDate?: string): Promise<any[]>;
+  createPlannerEntry(data: any): Promise<any>;
+  updatePlannerEntry(id: string, updates: any, userId: string): Promise<any>;
+  deletePlannerEntry(id: string, userId: string): Promise<boolean>;
+  getResourcesByType(userId: string, resourceType: string): Promise<Resource[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -307,6 +315,74 @@ export class DatabaseStorage implements IStorage {
       .values(data)
       .returning();
     return unit;
+  }
+
+  // Planner entry operations
+  async getPlannerEntries(userId: string, startDate?: string, endDate?: string): Promise<any[]> {
+    let whereConditions = [eq(plannerEntries.userId, userId)];
+    
+    if (startDate && endDate) {
+      whereConditions.push(
+        sql`${plannerEntries.date} >= ${startDate}`,
+        sql`${plannerEntries.date} <= ${endDate}`
+      );
+    }
+
+    return await db
+      .select({
+        id: plannerEntries.id,
+        userId: plannerEntries.userId,
+        lessonPlanId: plannerEntries.lessonPlanId,
+        className: plannerEntries.className,
+        date: plannerEntries.date,
+        timeSlot: plannerEntries.timeSlot,
+        room: plannerEntries.room,
+        notes: plannerEntries.notes,
+        prepStatus: plannerEntries.prepStatus,
+        createdAt: plannerEntries.createdAt,
+        lessonPlan: {
+          id: resources.id,
+          title: resources.title,
+          subject: resources.subject,
+          topic: resources.topic
+        }
+      })
+      .from(plannerEntries)
+      .leftJoin(resources, eq(plannerEntries.lessonPlanId, resources.id))
+      .where(and(...whereConditions))
+      .orderBy(plannerEntries.date, plannerEntries.timeSlot);
+  }
+
+  async createPlannerEntry(data: any): Promise<any> {
+    const [entry] = await db
+      .insert(plannerEntries)
+      .values(data)
+      .returning();
+    return entry;
+  }
+
+  async updatePlannerEntry(id: string, updates: any, userId: string): Promise<any> {
+    const [entry] = await db
+      .update(plannerEntries)
+      .set(updates)
+      .where(and(eq(plannerEntries.id, id), eq(plannerEntries.userId, userId)))
+      .returning();
+    return entry;
+  }
+
+  async deletePlannerEntry(id: string, userId: string): Promise<boolean> {
+    const result = await db
+      .delete(plannerEntries)
+      .where(and(eq(plannerEntries.id, id), eq(plannerEntries.userId, userId)));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async getResourcesByType(userId: string, resourceType: string): Promise<Resource[]> {
+    return await db
+      .select()
+      .from(resources)
+      .where(and(eq(resources.createdBy, userId), sql`${resources.type} = ${resourceType}`))
+      .orderBy(desc(resources.createdAt));
   }
 }
 

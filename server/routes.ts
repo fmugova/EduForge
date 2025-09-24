@@ -333,7 +333,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         subject,
         type,
         examBoard,
-        yearGroup,
+        yearGroup: yearGroup as any,
       });
 
       res.json(resources.slice(0, limit ? parseInt(limit) : undefined));
@@ -649,7 +649,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bloomsQuestions = await openaiService.generateBloomsQuestions({
         topic,
         subject,
-        yearGroup,
+        yearGroup: yearGroup as any,
         examBoard: examBoard || 'AQA',
         questionsPerLevel: questionsPerLevel || 3,
         includeMarkScheme: includeMarkScheme || false
@@ -663,7 +663,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         type: "quiz",
         subject,
         examBoard: examBoard || 'AQA',
-        yearGroup,
+        yearGroup: yearGroup as any,
         topic,
         learningObjectives: [
           "Demonstrate knowledge recall and recognition",
@@ -769,7 +769,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const riskAssessment = await openaiService.generateRiskAssessment({
         practicalName,
         subject,
-        yearGroup,
+        yearGroup: yearGroup as any,
         equipmentList: equipmentList || [],
         procedures: procedures || [],
         environmentType: environmentType || 'laboratory'
@@ -816,7 +816,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content: sanitizeEducationalContent(JSON.stringify(sanitizedRiskAssessment.data)),
         type: "risk_assessment",
         subject,
-        yearGroup,
+        yearGroup: yearGroup as any,
         topic: practicalName,
         learningObjectives: sanitizeLearningObjectives([`Safely conduct ${practicalName} practical`, "Follow health and safety procedures"]),
         metadata: sanitizeMetadata({
@@ -835,7 +835,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         parameters: { 
           practicalName, 
           subject, 
-          yearGroup, 
+          yearGroup: yearGroup as any, 
           equipmentList, 
           procedures, 
           environmentType 
@@ -899,9 +899,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate enhanced lesson plan
       const enhancedLessonPlan = await openaiService.generateEnhancedLessonPlan({
         subject,
-        yearGroup,
+        yearGroup: yearGroup as any,
         topic,
-        duration: parseInt(duration),
+        duration,
         learningObjectives,
         priorKnowledge,
         differentiation,
@@ -969,7 +969,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content: sanitizeEducationalContent(JSON.stringify(sanitizedLessonPlan.data)),
         type: "lesson_plan",
         subject,
-        yearGroup,
+        yearGroup: yearGroup as any,
         topic,
         learningObjectives: sanitizeLearningObjectives(learningObjectives),
         priorKnowledge: priorKnowledge ? sanitizeLearningObjectives([priorKnowledge]) : [],
@@ -991,7 +991,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         prompt: `Generate enhanced lesson plan for ${topic}`,
         parameters: { 
           subject, 
-          yearGroup, 
+          yearGroup: yearGroup as any, 
           topic, 
           duration, 
           learningObjectives, 
@@ -1021,6 +1021,126 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Enhanced lesson plan generation error:", error);
       res.status(500).json({ error: "Failed to generate enhanced lesson plan" });
+    }
+  });
+
+  // Calendar/Planner API endpoints
+  
+  // Get planner entries for a date range
+  app.get("/api/calendar/entries", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { startDate, endDate } = req.query;
+      
+      const entries = await storage.getPlannerEntries(userId, startDate, endDate);
+      res.json(entries);
+    } catch (error) {
+      console.error("Error fetching planner entries:", error);
+      res.status(500).json({ error: "Failed to fetch calendar entries" });
+    }
+  });
+
+  // Create a new planner entry
+  app.post("/api/calendar/entries", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Validate request body
+      const plannerEntrySchema = z.object({
+        lessonPlanId: z.string().optional(),
+        className: z.string().min(1),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // YYYY-MM-DD format
+        timeSlot: z.string().optional(),
+        room: z.string().optional(),
+        notes: z.string().optional(),
+        prepStatus: z.enum(['not_started', 'in_progress', 'complete']).default('not_started')
+      });
+
+      const validationResult = plannerEntrySchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          error: "Invalid request data",
+          details: validationResult.error.errors 
+        });
+      }
+
+      const entry = await storage.createPlannerEntry({
+        ...validationResult.data,
+        userId
+      });
+
+      res.json(entry);
+    } catch (error) {
+      console.error("Error creating planner entry:", error);
+      res.status(500).json({ error: "Failed to create calendar entry" });
+    }
+  });
+
+  // Update a planner entry
+  app.put("/api/calendar/entries/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      
+      // Validate request body
+      const updateSchema = z.object({
+        lessonPlanId: z.string().optional(),
+        className: z.string().min(1).optional(),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        timeSlot: z.string().optional(),
+        room: z.string().optional(),
+        notes: z.string().optional(),
+        prepStatus: z.enum(['not_started', 'in_progress', 'complete']).optional()
+      });
+
+      const validationResult = updateSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          error: "Invalid request data",
+          details: validationResult.error.errors 
+        });
+      }
+
+      const entry = await storage.updatePlannerEntry(id, validationResult.data, userId);
+      if (!entry) {
+        return res.status(404).json({ error: "Calendar entry not found" });
+      }
+
+      res.json(entry);
+    } catch (error) {
+      console.error("Error updating planner entry:", error);
+      res.status(500).json({ error: "Failed to update calendar entry" });
+    }
+  });
+
+  // Delete a planner entry
+  app.delete("/api/calendar/entries/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      
+      const success = await storage.deletePlannerEntry(id, userId);
+      if (!success) {
+        return res.status(404).json({ error: "Calendar entry not found" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting planner entry:", error);
+      res.status(500).json({ error: "Failed to delete calendar entry" });
+    }
+  });
+
+  // Get lesson plans for scheduling
+  app.get("/api/calendar/lesson-plans", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      const lessonPlans = await storage.getResourcesByType(userId, "lesson_plan");
+      res.json(lessonPlans);
+    } catch (error) {
+      console.error("Error fetching lesson plans:", error);
+      res.status(500).json({ error: "Failed to fetch lesson plans" });
     }
   });
 
