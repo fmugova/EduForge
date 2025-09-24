@@ -5,6 +5,7 @@ const navigation = [
   { name: "Dashboard", href: "/", icon: "fas fa-home" },
   { name: "AI Generator", href: "/generator", icon: "fas fa-magic" },
   { name: "Curriculum Planning", href: "/curriculum-planning", icon: "fas fa-sitemap" },
+  { name: "Calendar", href: "/calendar", icon: "fas fa-calendar-alt" },
   { name: "Presentations", href: "/presentations", icon: "fas fa-presentation" },
   { name: "Worksheets", href: "/worksheets", icon: "fas fa-file-alt" },
   { name: "Quiz Builder", href: "/quizzes", icon: "fas fa-question-circle" },
