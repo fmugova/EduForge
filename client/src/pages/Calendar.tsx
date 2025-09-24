@@ -148,7 +148,7 @@ export default function Calendar() {
 
   const getEntriesForDate = (date: Date) => {
     const dateStr = formatDate(date);
-    return entries.filter((entry: PlannerEntry) => entry.date === dateStr);
+    return (entries as PlannerEntry[]).filter((entry: PlannerEntry) => entry.date === dateStr);
   };
 
   const getPrepStatusIcon = (status: string) => {
