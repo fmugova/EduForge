@@ -743,12 +743,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/generate/risk-assessment", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { practicalName, subject, yearGroup, equipmentList, procedures, environmentType } = req.body;
       
-      if (!practicalName || !subject || !yearGroup) {
-        return res.status(400).json({ error: "Practical name, subject, and year group are required" });
+      // Validate request body with Zod
+      const riskAssessmentSchema = z.object({
+        practicalName: z.string().min(1).max(200),
+        subject: z.string().min(1),
+        yearGroup: z.string().min(1),
+        equipmentList: z.array(z.string()).optional().default([]),
+        procedures: z.array(z.string()).optional().default([]),
+        environmentType: z.enum(['laboratory', 'classroom', 'outdoors', 'workshop']).default('laboratory')
+      });
+
+      const validationResult = riskAssessmentSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          error: "Invalid request data",
+          details: validationResult.error.errors 
+        });
       }
 
+      const { practicalName, subject, yearGroup, equipmentList, procedures, environmentType } = validationResult.data;
       const startTime = Date.now();
 
       // Generate risk assessment
@@ -763,21 +777,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const generationTime = Date.now() - startTime;
 
-      // Save the risk assessment resource
+      // Validate and sanitize the AI-generated content
+      const riskAssessmentOutputSchema = z.object({
+        practicalName: z.string(),
+        overview: z.string(),
+        hazards: z.array(z.object({
+          type: z.string(),
+          description: z.string(),
+          severity: z.enum(['low', 'medium', 'high']),
+          likelihood: z.enum(['unlikely', 'possible', 'likely'])
+        })),
+        riskLevel: z.enum(['low', 'medium', 'high']),
+        controlMeasures: z.array(z.object({
+          hazard: z.string(),
+          measure: z.string(),
+          responsibility: z.string()
+        })),
+        safetyEquipment: z.array(z.string()),
+        emergencyProcedures: z.object({
+          spillage: z.string(),
+          injury: z.string(),
+          fire: z.string()
+        }),
+        technicianNotes: z.string(),
+        studentBriefing: z.string()
+      });
+
+      const sanitizedRiskAssessment = riskAssessmentOutputSchema.safeParse(riskAssessment);
+      if (!sanitizedRiskAssessment.success) {
+        console.error("Invalid AI risk assessment output:", sanitizedRiskAssessment.error);
+        return res.status(500).json({ error: "AI generated invalid risk assessment format" });
+      }
+
+      // Save the risk assessment resource with sanitized content
       const savedRiskAssessment = await storage.createResource({
-        title: `Risk Assessment: ${practicalName}`,
-        description: `AI-generated risk assessment for ${subject} practical work`,
-        content: JSON.stringify(riskAssessment),
+        title: sanitizeResourceTitle(`Risk Assessment: ${practicalName}`),
+        description: sanitizeResourceDescription(`AI-generated risk assessment for ${subject} practical work`),
+        content: sanitizeEducationalContent(JSON.stringify(sanitizedRiskAssessment.data)),
         type: "risk_assessment",
         subject,
         yearGroup,
         topic: practicalName,
-        learningObjectives: [`Safely conduct ${practicalName} practical`, "Follow health and safety procedures"],
-        metadata: {
-          ...riskAssessment,
+        learningObjectives: sanitizeLearningObjectives([`Safely conduct ${practicalName} practical`, "Follow health and safety procedures"]),
+        metadata: sanitizeMetadata({
+          ...sanitizedRiskAssessment.data,
           generationDate: new Date().toISOString(),
-          environmentType
-        },
+          environmentType,
+          cleapssCompliant: true
+        }),
         createdBy: userId
       });
 
@@ -821,12 +868,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/generate/enhanced-lesson-plan", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { subject, yearGroup, topic, duration, learningObjectives, priorKnowledge, differentiation, lessonType } = req.body;
       
-      if (!subject || !yearGroup || !topic || !duration || !learningObjectives) {
-        return res.status(400).json({ error: "Subject, year group, topic, duration, and learning objectives are required" });
+      // Validate request body with Zod
+      const enhancedLessonSchema = z.object({
+        subject: z.string().min(1),
+        yearGroup: z.string().min(1),
+        topic: z.string().min(1).max(200),
+        duration: z.number().min(10).max(180), // 10-180 minutes
+        learningObjectives: z.array(z.string().min(1)).min(1),
+        priorKnowledge: z.string().optional(),
+        differentiation: z.object({
+          sen: z.boolean(),
+          eal: z.boolean(),
+          gifted: z.boolean()
+        }).optional(),
+        lessonType: z.enum(['introduction', 'development', 'revision', 'assessment']).default('development')
+      });
+
+      const validationResult = enhancedLessonSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          error: "Invalid request data",
+          details: validationResult.error.errors 
+        });
       }
 
+      const { subject, yearGroup, topic, duration, learningObjectives, priorKnowledge, differentiation, lessonType } = validationResult.data;
       const startTime = Date.now();
 
       // Generate enhanced lesson plan
@@ -843,24 +910,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const generationTime = Date.now() - startTime;
 
-      // Save the enhanced lesson plan
+      // Validate and sanitize the AI-generated lesson plan content
+      const lessonPlanOutputSchema = z.object({
+        title: z.string(),
+        duration: z.number(),
+        learningObjectives: z.array(z.string()),
+        successCriteria: z.array(z.string()),
+        doNowActivity: z.object({
+          type: z.string(),
+          content: z.string(),
+          instructions: z.string(),
+          duration: z.number(),
+          purpose: z.string()
+        }),
+        lessonPhases: z.array(z.object({
+          phase: z.string(),
+          title: z.string(),
+          duration: z.number(),
+          activities: z.array(z.object({
+            type: z.string(),
+            content: z.string(),
+            teacherNotes: z.string().optional(),
+            checkpoints: z.array(z.string()).optional(),
+            scaffolding: z.string().optional(),
+            monitoring: z.string().optional(),
+            differentiation: z.string().optional(),
+            assessment: z.string().optional()
+          }))
+        })),
+        exitTicket: z.object({
+          questions: z.array(z.string()),
+          purpose: z.string(),
+          duration: z.number(),
+          type: z.string()
+        }),
+        misconceptionAlerts: z.array(z.string()),
+        differentiation: z.object({
+          support: z.array(z.string()),
+          challenge: z.array(z.string()),
+          accessibility: z.array(z.string())
+        }),
+        resourcesNeeded: z.array(z.string()),
+        homeworkExtension: z.string(),
+        assessmentOpportunities: z.array(z.string()),
+        keyVocabulary: z.array(z.string())
+      });
+
+      const sanitizedLessonPlan = lessonPlanOutputSchema.safeParse(enhancedLessonPlan);
+      if (!sanitizedLessonPlan.success) {
+        console.error("Invalid AI lesson plan output:", sanitizedLessonPlan.error);
+        return res.status(500).json({ error: "AI generated invalid lesson plan format" });
+      }
+
+      // Save the enhanced lesson plan with sanitized content
       const savedLessonPlan = await storage.createResource({
-        title: `Enhanced Lesson: ${topic}`,
-        description: `AI-generated enhanced lesson plan with structured pedagogy for ${subject}`,
-        content: JSON.stringify(enhancedLessonPlan),
+        title: sanitizeResourceTitle(`Enhanced Lesson: ${topic}`),
+        description: sanitizeResourceDescription(`AI-generated enhanced lesson plan with structured pedagogy for ${subject}`),
+        content: sanitizeEducationalContent(JSON.stringify(sanitizedLessonPlan.data)),
         type: "lesson_plan",
         subject,
         yearGroup,
         topic,
-        learningObjectives,
-        priorKnowledge: priorKnowledge ? [priorKnowledge] : [],
-        metadata: {
-          ...enhancedLessonPlan,
+        learningObjectives: sanitizeLearningObjectives(learningObjectives),
+        priorKnowledge: priorKnowledge ? sanitizeLearningObjectives([priorKnowledge]) : [],
+        metadata: sanitizeMetadata({
+          ...sanitizedLessonPlan.data,
           generationDate: new Date().toISOString(),
-          lessonType: lessonType || 'development',
+          lessonType,
           enhanced: true,
-          structuredPedagogy: true
-        },
+          structuredPedagogy: true,
+          hasDoNowActivity: true,
+          hasExitTicket: true
+        }),
         createdBy: userId
       });
 
