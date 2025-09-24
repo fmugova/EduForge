@@ -690,8 +690,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId,
         resourceId: resource.id,
         prompt: `Bloom's Taxonomy questions for ${topic}`,
-        generatedContent: JSON.stringify(bloomsQuestions),
-        metadata: {
+        parameters: {
           bloom_levels: 6,
           questions_per_level: questionsPerLevel || 3,
           include_mark_scheme: includeMarkScheme || false
@@ -737,6 +736,170 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         res.status(500).json({ error: "Failed to get assistant response" });
       }
+    }
+  });
+
+  // Risk Assessment Generation Endpoint
+  app.post("/api/generate/risk-assessment", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { practicalName, subject, yearGroup, equipmentList, procedures, environmentType } = req.body;
+      
+      if (!practicalName || !subject || !yearGroup) {
+        return res.status(400).json({ error: "Practical name, subject, and year group are required" });
+      }
+
+      const startTime = Date.now();
+
+      // Generate risk assessment
+      const riskAssessment = await openaiService.generateRiskAssessment({
+        practicalName,
+        subject,
+        yearGroup,
+        equipmentList: equipmentList || [],
+        procedures: procedures || [],
+        environmentType: environmentType || 'laboratory'
+      });
+      
+      const generationTime = Date.now() - startTime;
+
+      // Save the risk assessment resource
+      const savedRiskAssessment = await storage.createResource({
+        title: `Risk Assessment: ${practicalName}`,
+        description: `AI-generated risk assessment for ${subject} practical work`,
+        content: JSON.stringify(riskAssessment),
+        type: "risk_assessment",
+        subject,
+        yearGroup,
+        topic: practicalName,
+        learningObjectives: [`Safely conduct ${practicalName} practical`, "Follow health and safety procedures"],
+        metadata: {
+          ...riskAssessment,
+          generationDate: new Date().toISOString(),
+          environmentType
+        },
+        createdBy: userId
+      });
+
+      // Log generation history
+      await storage.createGenerationHistory({
+        resourceId: savedRiskAssessment.id,
+        prompt: `Generate risk assessment for ${practicalName}`,
+        parameters: { 
+          practicalName, 
+          subject, 
+          yearGroup, 
+          equipmentList, 
+          procedures, 
+          environmentType 
+        },
+        generationTime,
+        userId,
+      });
+
+      // Log analytics event
+      await storage.createAnalyticsEvent({
+        userId,
+        resourceId: savedRiskAssessment.id,
+        action: "created",
+        metadata: { 
+          type: "risk_assessment", 
+          subject,
+          practicalName,
+          environmentType
+        },
+      });
+
+      res.json({ resource: savedRiskAssessment, riskAssessment, generated: true });
+    } catch (error) {
+      console.error("Risk assessment generation error:", error);
+      res.status(500).json({ error: "Failed to generate risk assessment" });
+    }
+  });
+
+  // Enhanced Lesson Plan Generation Endpoint
+  app.post("/api/generate/enhanced-lesson-plan", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { subject, yearGroup, topic, duration, learningObjectives, priorKnowledge, differentiation, lessonType } = req.body;
+      
+      if (!subject || !yearGroup || !topic || !duration || !learningObjectives) {
+        return res.status(400).json({ error: "Subject, year group, topic, duration, and learning objectives are required" });
+      }
+
+      const startTime = Date.now();
+
+      // Generate enhanced lesson plan
+      const enhancedLessonPlan = await openaiService.generateEnhancedLessonPlan({
+        subject,
+        yearGroup,
+        topic,
+        duration: parseInt(duration),
+        learningObjectives,
+        priorKnowledge,
+        differentiation,
+        lessonType
+      });
+      
+      const generationTime = Date.now() - startTime;
+
+      // Save the enhanced lesson plan
+      const savedLessonPlan = await storage.createResource({
+        title: `Enhanced Lesson: ${topic}`,
+        description: `AI-generated enhanced lesson plan with structured pedagogy for ${subject}`,
+        content: JSON.stringify(enhancedLessonPlan),
+        type: "lesson_plan",
+        subject,
+        yearGroup,
+        topic,
+        learningObjectives,
+        priorKnowledge: priorKnowledge ? [priorKnowledge] : [],
+        metadata: {
+          ...enhancedLessonPlan,
+          generationDate: new Date().toISOString(),
+          lessonType: lessonType || 'development',
+          enhanced: true,
+          structuredPedagogy: true
+        },
+        createdBy: userId
+      });
+
+      // Log generation history
+      await storage.createGenerationHistory({
+        resourceId: savedLessonPlan.id,
+        prompt: `Generate enhanced lesson plan for ${topic}`,
+        parameters: { 
+          subject, 
+          yearGroup, 
+          topic, 
+          duration, 
+          learningObjectives, 
+          priorKnowledge, 
+          differentiation, 
+          lessonType 
+        },
+        generationTime,
+        userId,
+      });
+
+      // Log analytics event
+      await storage.createAnalyticsEvent({
+        userId,
+        resourceId: savedLessonPlan.id,
+        action: "created",
+        metadata: { 
+          type: "enhanced_lesson_plan", 
+          subject,
+          topic,
+          duration,
+          lessonType
+        },
+      });
+
+      res.json({ resource: savedLessonPlan, lessonPlan: enhancedLessonPlan, generated: true });
+    } catch (error) {
+      console.error("Enhanced lesson plan generation error:", error);
+      res.status(500).json({ error: "Failed to generate enhanced lesson plan" });
     }
   });
 

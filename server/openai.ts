@@ -1411,6 +1411,185 @@ These principles are derived from effective science teaching research and proven
 
     return arkFramework;
   }
+
+  // Risk Assessment Generation for Science Practicals
+  async generateRiskAssessment(params: {
+    practicalName: string;
+    subject: string;
+    yearGroup: string;
+    equipmentList: string[];
+    procedures: string[];
+    environmentType: 'laboratory' | 'classroom' | 'outdoors' | 'workshop';
+  }) {
+    const prompt = `Generate a comprehensive risk assessment for the following science practical:
+
+**Practical Details:**
+- Name: ${params.practicalName}
+- Subject: ${params.subject}
+- Year Group: ${params.yearGroup}
+- Environment: ${params.environmentType}
+- Equipment: ${params.equipmentList.join(', ')}
+- Key Procedures: ${params.procedures.join(', ')}
+
+**Required Output Format:**
+{
+  "practicalName": "${params.practicalName}",
+  "overview": "Brief description of the practical",
+  "hazards": [
+    {
+      "type": "chemical/physical/biological/electrical",
+      "description": "Specific hazard description",
+      "severity": "low/medium/high",
+      "likelihood": "unlikely/possible/likely"
+    }
+  ],
+  "riskLevel": "low/medium/high",
+  "controlMeasures": [
+    {
+      "hazard": "corresponding hazard",
+      "measure": "specific control measure",
+      "responsibility": "teacher/student/technician"
+    }
+  ],
+  "safetyEquipment": ["safety goggles", "lab coats", "etc"],
+  "emergencyProcedures": {
+    "spillage": "procedure for chemical spills",
+    "injury": "first aid procedures", 
+    "fire": "fire safety procedures"
+  },
+  "technicianNotes": "Special preparation or safety notes for technicians",
+  "studentBriefing": "Key safety points to explain to students"
+}
+
+Generate a thorough, school-appropriate risk assessment following UK CLEAPSS guidelines.`;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [{ role: "user", content: prompt }],
+      response_format: { type: "json_object" },
+      temperature: 0.3,
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) throw new Error("No response from OpenAI");
+
+    return JSON.parse(content);
+  }
+
+  // Enhanced Lesson Plan Generation with structured pedagogy
+  async generateEnhancedLessonPlan(params: {
+    subject: string;
+    yearGroup: string;
+    topic: string;
+    duration: number;
+    learningObjectives: string[];
+    priorKnowledge?: string;
+    differentiation?: {
+      sen: boolean;
+      eal: boolean;
+      gifted: boolean;
+    };
+    lessonType?: 'introduction' | 'development' | 'revision' | 'assessment';
+  }) {
+    const prompt = `Create a detailed, evidence-based lesson plan following the structured pedagogy framework:
+
+**Lesson Details:**
+- Subject: ${params.subject}
+- Year Group: ${params.yearGroup}
+- Topic: ${params.topic}
+- Duration: ${params.duration} minutes
+- Learning Objectives: ${params.learningObjectives.join(', ')}
+- Prior Knowledge: ${params.priorKnowledge || 'Standard year group knowledge'}
+- Lesson Type: ${params.lessonType || 'development'}
+
+${this.addArkScienceMasteryFramework("lesson_plan", params.subject)}
+
+**Required Lesson Structure (JSON format):**
+{
+  "title": "${params.topic} - ${params.subject}",
+  "duration": ${params.duration},
+  "learningObjectives": ${JSON.stringify(params.learningObjectives)},
+  "successCriteria": ["measurable success criteria"],
+  "doNowActivity": {
+    "type": "retrieval_practice/diagnostic/starter_question",
+    "content": "5-minute activity to activate prior knowledge",
+    "instructions": "clear instructions for students",
+    "duration": 5,
+    "purpose": "activate prior knowledge and diagnose understanding"
+  },
+  "lessonPhases": [
+    {
+      "phase": "input",
+      "title": "Direct Instruction/Explanation", 
+      "duration": 15,
+      "activities": [
+        {
+          "type": "explanation/demonstration/video",
+          "content": "clear explanation with examples",
+          "teacherNotes": "key points to emphasize",
+          "checkpoints": ["questions to check understanding"]
+        }
+      ]
+    },
+    {
+      "phase": "guided_practice",
+      "title": "Scaffolded Practice",
+      "duration": 20,
+      "activities": [
+        {
+          "type": "worked_examples/think_pair_share/collaborative",
+          "content": "guided practice activities",
+          "scaffolding": "support strategies provided",
+          "monitoring": "what to look for during practice"
+        }
+      ]
+    },
+    {
+      "phase": "independent_practice", 
+      "title": "Independent Application",
+      "duration": 15,
+      "activities": [
+        {
+          "type": "individual_tasks/problem_solving",
+          "content": "independent practice opportunities",
+          "differentiation": "extension and support activities",
+          "assessment": "how to assess student progress"
+        }
+      ]
+    }
+  ],
+  "exitTicket": {
+    "questions": ["quick assessment questions"],
+    "purpose": "consolidation and next steps identification",
+    "duration": 5,
+    "type": "understanding_check/application/reflection"
+  },
+  "misconceptionAlerts": ["common errors to watch for"],
+  "differentiation": {
+    "support": ["strategies for struggling learners"],
+    "challenge": ["extension activities for advanced learners"],
+    "accessibility": ["adaptations for diverse learners"]
+  },
+  "resourcesNeeded": ["specific materials and resources"],
+  "homeworkExtension": "follow-up activity to consolidate learning",
+  "assessmentOpportunities": ["formative assessment points throughout"],
+  "keyVocabulary": ["subject-specific terms to emphasize"]
+}
+
+Follow evidence-based pedagogical principles and cognitive science research for optimal learning.`;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [{ role: "user", content: prompt }],
+      response_format: { type: "json_object" },
+      temperature: 0.4,
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) throw new Error("No response from OpenAI");
+
+    return JSON.parse(content);
+  }
 }
 
 export const openaiService = new OpenAIService();
