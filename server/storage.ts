@@ -386,4 +386,5 @@ export class DatabaseStorage implements IStorage {
   }
 }
 
+// Use database storage with demo data fallback when DB is unavailable
 export const storage = new DatabaseStorage();
