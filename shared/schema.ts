@@ -25,6 +25,17 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
+// Schools table for multi-school support
+export const schools = pgTable("schools", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  type: varchar("type"), // primary, secondary, college
+  address: text("address"),
+  country: varchar("country").default("UK"),
+  examBoards: text("exam_boards").array(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // User storage table.
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -33,7 +44,10 @@ export const users = pgTable("users", {
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   subject: varchar("subject"),
-  school: varchar("school"),
+  schoolId: varchar("school_id").references(() => schools.id),
+  subjectSpecialties: text("subject_specialties").array(),
+  yearGroups: text("year_groups").array(),
+  role: varchar("role").default("teacher"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -49,6 +63,7 @@ export const resourceTypeEnum = pgEnum("resource_type", [
   "exam_paper", 
   "lesson_plan",
   "assessment",
+  "risk_assessment",
   "gcse_practice",
   "a_level_practice",
   "revision_guide",
@@ -120,6 +135,80 @@ export const resourcesRelations = relations(resources, ({ one, many }) => ({
   }),
   generationHistory: many(generationHistory),
   analytics: many(analytics),
+  differentiationStrategies: many(differentiationStrategies),
+  plannerEntries: many(plannerEntries),
+}));
+
+// Teacher Planner table for lesson scheduling
+export const plannerEntries = pgTable("planner_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  lessonPlanId: varchar("lesson_plan_id").references(() => resources.id),
+  className: varchar("class_name").notNull(),
+  date: varchar("date").notNull(), // YYYY-MM-DD format
+  timeSlot: varchar("time_slot"), // e.g., "Period 1", "09:00-10:00"
+  room: varchar("room"),
+  notes: text("notes"),
+  prepStatus: varchar("prep_status").default("not_started"), // not_started, in_progress, complete
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Risk Assessments table
+export const riskAssessments = pgTable("risk_assessments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  practicalName: varchar("practical_name").notNull(),
+  subject: varchar("subject").notNull(),
+  yearGroup: yearGroupEnum("year_group"),
+  hazards: jsonb("hazards"), // Array of hazard objects
+  riskLevel: varchar("risk_level"), // low, medium, high
+  controlMeasures: jsonb("control_measures"), // Array of control measure objects
+  equipmentNeeded: text("equipment_needed").array(),
+  technicianNotes: text("technician_notes"),
+  approvedBy: varchar("approved_by").references(() => users.id),
+  approvedDate: varchar("approved_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Differentiation Strategies table
+export const differentiationStrategies = pgTable("differentiation_strategies", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  resourceId: varchar("resource_id").notNull().references(() => resources.id),
+  strategyType: varchar("strategy_type").notNull(), // sen, eal, gifted, foundation, core, extension
+  description: text("description").notNull(),
+  activities: jsonb("activities"), // Specific differentiated activities
+  assessmentAdaptations: jsonb("assessment_adaptations"),
+  supportMaterials: text("support_materials").array(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const plannerEntriesRelations = relations(plannerEntries, ({ one }) => ({
+  user: one(users, {
+    fields: [plannerEntries.userId],
+    references: [users.id],
+  }),
+  lessonPlan: one(resources, {
+    fields: [plannerEntries.lessonPlanId],
+    references: [resources.id],
+  }),
+}));
+
+export const riskAssessmentsRelations = relations(riskAssessments, ({ one }) => ({
+  creator: one(users, {
+    fields: [riskAssessments.userId],
+    references: [users.id],
+  }),
+  approver: one(users, {
+    fields: [riskAssessments.approvedBy],
+    references: [users.id],
+  }),
+}));
+
+export const differentiationStrategiesRelations = relations(differentiationStrategies, ({ one }) => ({
+  resource: one(resources, {
+    fields: [differentiationStrategies.resourceId],
+    references: [resources.id],
+  }),
 }));
 
 export const generationHistoryRelations = relations(generationHistory, ({ one }) => ({
@@ -145,6 +234,26 @@ export const analyticsRelations = relations(analytics, ({ one }) => ({
 }));
 
 // Insert schemas
+export const insertSchoolSchema = createInsertSchema(schools).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertPlannerEntrySchema = createInsertSchema(plannerEntries).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertRiskAssessmentSchema = createInsertSchema(riskAssessments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertDifferentiationStrategySchema = createInsertSchema(differentiationStrategies).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,

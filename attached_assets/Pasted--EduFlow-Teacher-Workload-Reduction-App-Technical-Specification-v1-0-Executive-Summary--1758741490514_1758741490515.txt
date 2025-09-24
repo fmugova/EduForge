@@ -1,0 +1,997 @@
+# EduFlow - Teacher Workload Reduction App
+
+## Technical Specification v1.0
+
+### Executive Summary
+
+EduFlow is a comprehensive web application designed to reduce teacher workload by automating lesson planning, resource creation, assessment generation, and administrative tasks while maintaining pedagogical excellence.
+
+-----
+
+## 1. System Architecture
+
+### 1.1 High-Level Architecture
+
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Frontend      │    │   Backend API   │    │   Database      │
+│   React App     │◄──►│   Node.js       │◄──►│   PostgreSQL    │
+│                 │    │   Express       │    │                 │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+         │                       │                       │
+         │              ┌─────────────────┐              │
+         │              │   AI Services   │              │
+         └──────────────┤   OpenAI API    │──────────────┘
+                        │   Claude API    │
+                        └─────────────────┘
+                                │
+                        ┌─────────────────┐
+                        │ External APIs   │
+                        │ Exam Boards     │
+                        │ Curriculum Data │
+                        └─────────────────┘
+```
+
+### 1.2 Technology Stack
+
+#### Frontend
+
+- **Framework:** React 18 with TypeScript
+- **State Management:** Redux Toolkit + RTK Query
+- **UI Library:** Material-UI (MUI) v5
+- **Styling:** Emotion (CSS-in-JS)
+- **Forms:** React Hook Form + Yup validation
+- **Rich Text Editor:** TinyMCE or Quill.js
+- **Charts:** Recharts
+- **Date Handling:** date-fns
+
+#### Backend
+
+- **Runtime:** Node.js 18+
+- **Framework:** Express.js with TypeScript
+- **Authentication:** JWT + Passport.js
+- **Validation:** Joi
+- **Documentation:** Swagger/OpenAPI
+- **File Upload:** Multer + Sharp (image processing)
+- **PDF Generation:** Puppeteer
+- **Email:** Nodemailer
+
+#### Database
+
+- **Primary:** PostgreSQL 14+
+- **Caching:** Redis
+- **Search:** Elasticsearch (optional)
+- **File Storage:** AWS S3 or compatible
+
+#### Infrastructure
+
+- **Containerization:** Docker + Docker Compose
+- **Deployment:** AWS ECS or Google Cloud Run
+- **CDN:** CloudFlare
+- **Monitoring:** DataDog or New Relic
+- **CI/CD:** GitHub Actions
+
+-----
+
+## 2. Database Schema
+
+### 2.1 Core Tables
+
+```sql
+-- Users and Authentication
+CREATE TABLE users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  first_name VARCHAR(100) NOT NULL,
+  last_name VARCHAR(100) NOT NULL,
+  school_id UUID REFERENCES schools(id),
+  subject_specialties TEXT[],
+  year_groups TEXT[],
+  role VARCHAR(50) DEFAULT 'teacher',
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Schools
+CREATE TABLE schools (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(255) NOT NULL,
+  type VARCHAR(100), -- primary, secondary, college
+  address TEXT,
+  country VARCHAR(100) DEFAULT 'UK',
+  exam_boards TEXT[],
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Lesson Plans
+CREATE TABLE lesson_plans (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id),
+  title VARCHAR(255) NOT NULL,
+  subject VARCHAR(100) NOT NULL,
+  year_group VARCHAR(50) NOT NULL,
+  duration_minutes INTEGER DEFAULT 60,
+  learning_objectives TEXT[],
+  success_criteria TEXT[],
+  do_now_activity JSONB,
+  main_content JSONB,
+  guided_practice JSONB,
+  independent_practice JSONB,
+  exit_ticket JSONB,
+  resources TEXT[],
+  differentiation JSONB,
+  assessment_opportunities TEXT[],
+  homework JSONB,
+  lesson_date DATE,
+  status VARCHAR(50) DEFAULT 'draft',
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Resources
+CREATE TABLE resources (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id),
+  title VARCHAR(255) NOT NULL,
+  type VARCHAR(100) NOT NULL, -- worksheet, presentation, assessment, etc.
+  subject VARCHAR(100) NOT NULL,
+  year_group VARCHAR(50),
+  topic VARCHAR(255),
+  file_url TEXT,
+  content JSONB,
+  tags TEXT[],
+  is_shared BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Assessments
+CREATE TABLE assessments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id),
+  title VARCHAR(255) NOT NULL,
+  subject VARCHAR(100) NOT NULL,
+  year_group VARCHAR(50) NOT NULL,
+  topic VARCHAR(255),
+  exam_board VARCHAR(100),
+  total_marks INTEGER,
+  duration_minutes INTEGER,
+  questions JSONB,
+  mark_scheme JSONB,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Teacher Planner
+CREATE TABLE planner_entries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id),
+  lesson_plan_id UUID REFERENCES lesson_plans(id),
+  class_name VARCHAR(255) NOT NULL,
+  date DATE NOT NULL,
+  time_slot VARCHAR(50),
+  room VARCHAR(100),
+  notes TEXT,
+  prep_status VARCHAR(50) DEFAULT 'not_started',
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Risk Assessments
+CREATE TABLE risk_assessments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id),
+  practical_name VARCHAR(255) NOT NULL,
+  subject VARCHAR(100) NOT NULL,
+  hazards JSONB,
+  risk_level VARCHAR(50),
+  control_measures JSONB,
+  equipment_needed TEXT[],
+  technician_notes TEXT,
+  approved_by UUID REFERENCES users(id),
+  approved_date DATE,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Curriculum Specifications
+CREATE TABLE curriculum_specs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  exam_board VARCHAR(100) NOT NULL,
+  subject VARCHAR(100) NOT NULL,
+  specification_code VARCHAR(50) NOT NULL,
+  year_group VARCHAR(50) NOT NULL,
+  topics JSONB,
+  assessment_objectives JSONB,
+  content JSONB,
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Past Papers
+CREATE TABLE past_papers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  exam_board VARCHAR(100) NOT NULL,
+  subject VARCHAR(100) NOT NULL,
+  specification_code VARCHAR(50),
+  paper_code VARCHAR(50) NOT NULL,
+  year INTEGER NOT NULL,
+  session VARCHAR(50), -- June, January, etc.
+  paper_type VARCHAR(50), -- Paper 1, Paper 2, etc.
+  questions JSONB,
+  mark_scheme JSONB,
+  file_url TEXT,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+```
+
+### 2.2 Indexes and Constraints
+
+```sql
+-- Performance indexes
+CREATE INDEX idx_lesson_plans_user_date ON lesson_plans(user_id, lesson_date);
+CREATE INDEX idx_resources_user_subject ON resources(user_id, subject);
+CREATE INDEX idx_planner_user_date ON planner_entries(user_id, date);
+CREATE INDEX idx_past_papers_search ON past_papers(exam_board, subject, year);
+
+-- Full text search
+CREATE INDEX idx_resources_search ON resources USING gin(to_tsvector('english', title || ' ' || coalesce(tags::text, '')));
+```
+
+-----
+
+## 3. API Specification
+
+### 3.1 Authentication Endpoints
+
+```typescript
+// POST /api/auth/register
+interface RegisterRequest {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  schoolName?: string;
+  subjectSpecialties: string[];
+  yearGroups: string[];
+}
+
+// POST /api/auth/login
+interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+// Response
+interface AuthResponse {
+  token: string;
+  user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    role: string;
+    subjectSpecialties: string[];
+  };
+}
+```
+
+### 3.2 Lesson Plan Endpoints
+
+```typescript
+// GET /api/lesson-plans
+interface GetLessonPlansQuery {
+  subject?: string;
+  yearGroup?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  status?: string;
+  limit?: number;
+  offset?: number;
+}
+
+// POST /api/lesson-plans/generate
+interface GenerateLessonPlanRequest {
+  subject: string;
+  yearGroup: string;
+  topic: string;
+  duration: number;
+  learningObjectives: string[];
+  priorKnowledge?: string;
+  differentiation?: {
+    sen: boolean;
+    eal: boolean;
+    gifted: boolean;
+  };
+  lessonType?: 'introduction' | 'development' | 'revision' | 'assessment';
+}
+
+// PUT /api/lesson-plans/:id
+interface UpdateLessonPlanRequest {
+  title?: string;
+  learningObjectives?: string[];
+  successCriteria?: string[];
+  doNowActivity?: DoNowActivity;
+  mainContent?: ContentBlock[];
+  guidedPractice?: PracticeActivity[];
+  independentPractice?: PracticeActivity[];
+  exitTicket?: ExitTicket;
+  resources?: string[];
+  differentiation?: DifferentiationStrategy;
+}
+
+// Data Types
+interface DoNowActivity {
+  type: 'quiz' | 'discussion' | 'recap' | 'practical';
+  content: string;
+  duration: number;
+  instructions: string;
+}
+
+interface ContentBlock {
+  type: 'explanation' | 'demonstration' | 'video' | 'discussion';
+  title: string;
+  content: string;
+  duration: number;
+  keyQuestions: string[];
+  checkpoints: string[];
+}
+
+interface PracticeActivity {
+  type: 'individual' | 'pair' | 'group' | 'practical';
+  title: string;
+  instructions: string;
+  questions: Question[];
+  duration: number;
+  resources: string[];
+}
+
+interface Question {
+  id: string;
+  question: string;
+  type: 'multiple_choice' | 'short_answer' | 'long_answer' | 'calculation';
+  difficulty: 'low' | 'medium' | 'high';
+  bloomsLevel: 'remember' | 'understand' | 'apply' | 'analyze' | 'evaluate' | 'create';
+  markScheme?: string;
+  options?: string[]; // for multiple choice
+}
+
+interface ExitTicket {
+  questions: string[];
+  type: 'understanding' | 'application' | 'reflection';
+  duration: number;
+}
+```
+
+### 3.3 Resource Creation Endpoints
+
+```typescript
+// POST /api/resources/worksheets/generate
+interface GenerateWorksheetRequest {
+  subject: string;
+  yearGroup: string;
+  topic: string;
+  questionCount: number;
+  difficultyMix: {
+    easy: number;
+    medium: number;
+    hard: number;
+  };
+  questionTypes: string[];
+  includeMarkScheme: boolean;
+}
+
+// POST /api/resources/presentations/generate
+interface GeneratePresentationRequest {
+  subject: string;
+  yearGroup: string;
+  topic: string;
+  slideCount: number;
+  includeAnimations: boolean;
+  template: string;
+  keyPoints: string[];
+}
+
+// POST /api/resources/risk-assessments/generate
+interface GenerateRiskAssessmentRequest {
+  practicalName: string;
+  subject: string;
+  yearGroup: string;
+  equipmentList: string[];
+  procedures: string[];
+  environmentType: 'laboratory' | 'classroom' | 'outdoors' | 'workshop';
+}
+```
+
+### 3.4 Assessment Endpoints
+
+```typescript
+// POST /api/assessments/generate-from-past-papers
+interface GenerateAssessmentRequest {
+  subject: string;
+  yearGroup: string;
+  topics: string[];
+  examBoard: string;
+  totalMarks: number;
+  duration: number;
+  questionTypes: string[];
+  difficultyDistribution: {
+    foundation: number;
+    intermediate: number;
+    advanced: number;
+  };
+}
+
+// GET /api/past-papers/search
+interface PastPaperSearchQuery {
+  examBoard: string;
+  subject: string;
+  year?: number;
+  topics?: string[];
+  questionType?: string;
+}
+```
+
+-----
+
+## 4. AI Integration Strategy
+
+### 4.1 Content Generation Pipeline
+
+```typescript
+interface ContentGenerationService {
+  generateLessonPlan(params: LessonPlanParams): Promise<LessonPlan>;
+  generateQuestions(params: QuestionParams): Promise<Question[]>;
+  generateExplanation(topic: string, yearGroup: string): Promise<string>;
+  improveContent(content: string, improvements: string[]): Promise<string>;
+}
+
+interface LessonPlanParams {
+  subject: string;
+  yearGroup: string;
+  topic: string;
+  duration: number;
+  priorKnowledge: string;
+  learningObjectives: string[];
+  pedagogicalApproach: 'direct_instruction' | 'inquiry_based' | 'collaborative' | 'flipped';
+  differentiation: DifferentiationNeeds;
+}
+
+interface QuestionParams {
+  topic: string;
+  yearGroup: string;
+  bloomsLevels: string[];
+  count: number;
+  format: 'multiple_choice' | 'short_answer' | 'calculation' | 'essay';
+  difficulty: 'mixed' | 'progressive' | 'uniform';
+}
+```
+
+### 4.2 AI Prompt Templates
+
+```typescript
+const LESSON_PLAN_PROMPT = `
+Create a detailed lesson plan for:
+Subject: {subject}
+Year Group: {yearGroup}
+Topic: {topic}
+Duration: {duration} minutes
+
+The lesson must follow this pedagogical structure:
+1. Do Now Activity (5 minutes) - engage students immediately
+2. Learning Objectives - clear, measurable outcomes
+3. Success Criteria - how students know they've succeeded
+4. Main Content - delivered in 10-minute chunks with checkpoints
+5. Guided Practice - teacher-led activities
+6. Independent Practice - student-led activities
+7. Exit Ticket - assess understanding
+
+Include:
+- Key questions for each section
+- Differentiation strategies for SEN, EAL, and gifted students
+- Assessment for learning opportunities
+- Resource requirements
+
+Prior Knowledge: {priorKnowledge}
+Learning Objectives: {learningObjectives}
+`;
+
+const QUESTION_GENERATION_PROMPT = `
+Generate {count} questions for:
+Topic: {topic}
+Year Group: {yearGroup}
+Bloom's Taxonomy Levels: {bloomsLevels}
+Question Type: {questionType}
+Difficulty: {difficulty}
+
+Each question must include:
+- Clear, age-appropriate language
+- Specific marking criteria
+- Expected response time
+- Bloom's taxonomy classification
+- Difficulty rating (1-5)
+
+Format as JSON with this structure:
+{
+  "questions": [
+    {
+      "question": "...",
+      "bloomsLevel": "...",
+      "difficulty": 1-5,
+      "expectedTime": "...",
+      "markScheme": "...",
+      "type": "..."
+    }
+  ]
+}
+`;
+```
+
+-----
+
+## 5. Frontend Architecture
+
+### 5.1 Component Structure
+
+```
+src/
+├── components/
+│   ├── common/
+│   │   ├── Layout/
+│   │   ├── Navigation/
+│   │   ├── Forms/
+│   │   └── UI/
+│   ├── lesson-planning/
+│   │   ├── LessonPlanEditor/
+│   │   ├── LessonPlanGenerator/
+│   │   ├── ContentBlocks/
+│   │   └── ResourceLinker/
+│   ├── resource-creation/
+│   │   ├── WorksheetGenerator/
+│   │   ├── PresentationCreator/
+│   │   ├── RiskAssessmentForm/
+│   │   └── ResourceLibrary/
+│   ├── assessment/
+│   │   ├── AssessmentBuilder/
+│   │   ├── QuestionBank/
+│   │   ├── PastPaperSearch/
+│   │   └── MarkingTools/
+│   └── planner/
+│       ├── Calendar/
+│       ├── WeeklyView/
+│       ├── ResourceTracker/
+│       └── ProgressDashboard/
+├── hooks/
+├── services/
+├── store/
+├── types/
+├── utils/
+└── pages/
+```
+
+### 5.2 State Management
+
+```typescript
+// Redux Store Structure
+interface RootState {
+  auth: AuthState;
+  lessonPlans: LessonPlansState;
+  resources: ResourcesState;
+  assessments: AssessmentsState;
+  planner: PlannerState;
+  curriculum: CurriculumState;
+  ui: UIState;
+}
+
+interface LessonPlansState {
+  items: LessonPlan[];
+  currentPlan: LessonPlan | null;
+  isGenerating: boolean;
+  filters: LessonPlanFilters;
+  pagination: PaginationState;
+}
+
+interface ResourcesState {
+  items: Resource[];
+  categories: ResourceCategory[];
+  isCreating: boolean;
+  searchQuery: string;
+  selectedTags: string[];
+}
+```
+
+-----
+
+## 6. Security & Privacy
+
+### 6.1 Authentication & Authorization
+
+```typescript
+// JWT Token Structure
+interface JWTPayload {
+  userId: string;
+  email: string;
+  role: 'teacher' | 'admin' | 'technician';
+  schoolId: string;
+  permissions: Permission[];
+  iat: number;
+  exp: number;
+}
+
+// Role-Based Access Control
+enum Permission {
+  CREATE_LESSON_PLANS = 'create:lesson-plans',
+  EDIT_LESSON_PLANS = 'edit:lesson-plans',
+  VIEW_ALL_RESOURCES = 'view:all-resources',
+  CREATE_ASSESSMENTS = 'create:assessments',
+  APPROVE_RISK_ASSESSMENTS = 'approve:risk-assessments',
+  MANAGE_SCHOOL_DATA = 'manage:school-data'
+}
+
+// Middleware
+const authorize = (permissions: Permission[]) => {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    const userPermissions = req.user.permissions;
+    const hasPermission = permissions.some(p => userPermissions.includes(p));
+    
+    if (!hasPermission) {
+      return res.status(403).json({ error: 'Insufficient permissions' });
+    }
+    
+    next();
+  };
+};
+```
+
+### 6.2 Data Privacy
+
+```typescript
+// GDPR Compliance
+interface PrivacySettings {
+  dataRetentionPeriod: number; // months
+  allowAnalytics: boolean;
+  allowMarketingCommunications: boolean;
+  allowDataSharing: boolean;
+}
+
+// Data Anonymization
+const anonymizeUserData = (userData: any) => {
+  return {
+    ...userData,
+    email: hashEmail(userData.email),
+    name: '[ANONYMIZED]',
+    schoolName: '[ANONYMIZED]',
+    ipAddress: null
+  };
+};
+```
+
+-----
+
+## 7. Performance Optimization
+
+### 7.1 Caching Strategy
+
+```typescript
+// Redis Cache Configuration
+interface CacheConfig {
+  lessonPlans: { ttl: 3600 }; // 1 hour
+  resources: { ttl: 7200 }; // 2 hours
+  curriciumSpecs: { ttl: 86400 }; // 24 hours
+  pastPapers: { ttl: 604800 }; // 7 days
+}
+
+// Caching Middleware
+const cacheMiddleware = (key: string, ttl: number) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const cacheKey = `${key}:${JSON.stringify(req.query)}`;
+    const cached = await redis.get(cacheKey);
+    
+    if (cached) {
+      return res.json(JSON.parse(cached));
+    }
+    
+    const originalSend = res.json;
+    res.json = (data) => {
+      redis.setex(cacheKey, ttl, JSON.stringify(data));
+      return originalSend.call(res, data);
+    };
+    
+    next();
+  };
+};
+```
+
+### 7.2 Database Optimization
+
+```sql
+-- Query Optimization Examples
+
+-- Efficient lesson plan retrieval with resources
+SELECT 
+  lp.*,
+  array_agg(r.title) as resource_titles
+FROM lesson_plans lp
+LEFT JOIN resources r ON r.id = ANY(lp.resources::uuid[])
+WHERE lp.user_id = $1 
+  AND lp.lesson_date BETWEEN $2 AND $3
+GROUP BY lp.id
+ORDER BY lp.lesson_date DESC
+LIMIT 20;
+
+-- Past paper search with faceted filtering
+SELECT 
+  pp.*,
+  COUNT(*) OVER() as total_count
+FROM past_papers pp
+WHERE 
+  pp.exam_board = $1
+  AND pp.subject = $2
+  AND ($3 IS NULL OR pp.year >= $3)
+  AND ($4 IS NULL OR pp.questions @> $4::jsonb)
+ORDER BY pp.year DESC, pp.session
+LIMIT $5 OFFSET $6;
+```
+
+-----
+
+## 8. Testing Strategy
+
+### 8.1 Unit Testing
+
+```typescript
+// Jest + React Testing Library
+describe('LessonPlanGenerator', () => {
+  it('should generate lesson plan with correct structure', async () => {
+    const mockParams = {
+      subject: 'Mathematics',
+      yearGroup: 'Year 9',
+      topic: 'Quadratic Equations',
+      duration: 60
+    };
+    
+    const result = await generateLessonPlan(mockParams);
+    
+    expect(result).toMatchObject({
+      doNowActivity: expect.objectContaining({
+        duration: expect.any(Number),
+        instructions: expect.any(String)
+      }),
+      mainContent: expect.arrayContaining([
+        expect.objectContaining({
+          type: expect.stringMatching(/explanation|demonstration|video/),
+          duration: expect.any(Number)
+        })
+      ]),
+      exitTicket: expect.objectContaining({
+        questions: expect.arrayContaining([expect.any(String)])
+      })
+    });
+  });
+});
+```
+
+### 8.2 Integration Testing
+
+```typescript
+// API Integration Tests
+describe('Lesson Plan API', () => {
+  it('should create and retrieve lesson plan', async () => {
+    const token = await getAuthToken();
+    
+    const createResponse = await request(app)
+      .post('/api/lesson-plans')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        title: 'Test Lesson',
+        subject: 'Science',
+        yearGroup: 'Year 8'
+      })
+      .expect(201);
+    
+    const lessonPlanId = createResponse.body.id;
+    
+    const getResponse = await request(app)
+      .get(`/api/lesson-plans/${lessonPlanId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    
+    expect(getResponse.body.title).toBe('Test Lesson');
+  });
+});
+```
+
+-----
+
+## 9. Deployment & Infrastructure
+
+### 9.1 Docker Configuration
+
+```dockerfile
+# Dockerfile
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Install dependencies
+COPY package*.json ./
+RUN npm ci --only=production
+
+# Copy application code
+COPY . .
+
+# Build application
+RUN npm run build
+
+# Expose port
+EXPOSE 3000
+
+# Start application
+CMD ["npm", "start"]
+```
+
+```yaml
+# docker-compose.yml
+version: '3.8'
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgresql://user:pass@postgres:5432/eduflow
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET}
+    depends_on:
+      - postgres
+      - redis
+
+  postgres:
+    image: postgres:14
+    environment:
+      POSTGRES_DB: eduflow
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+
+volumes:
+  postgres_data:
+  redis_data:
+```
+
+### 9.2 AWS Deployment
+
+```yaml
+# GitHub Actions CI/CD
+name: Deploy to AWS ECS
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-west-2
+      
+      - name: Build and push Docker image
+        run: |
+          docker build -t eduflow .
+          docker tag eduflow:latest $AWS_ACCOUNT_ID.dkr.ecr.eu-west-2.amazonaws.com/eduflow:latest
+          docker push $AWS_ACCOUNT_ID.dkr.ecr.eu-west-2.amazonaws.com/eduflow:latest
+      
+      - name: Deploy to ECS
+        run: |
+          aws ecs update-service --cluster eduflow-cluster --service eduflow-service --force-new-deployment
+```
+
+-----
+
+## 10. Monitoring & Analytics
+
+### 10.1 Application Monitoring
+
+```typescript
+// Custom metrics collection
+interface AppMetrics {
+  lessonPlansGenerated: number;
+  resourcesCreated: number;
+  assessmentsGenerated: number;
+  activeUsers: number;
+  averageGenerationTime: number;
+  errorRate: number;
+}
+
+// Performance monitoring
+const trackPerformance = (operation: string) => {
+  return (target: any, propertyName: string, descriptor: PropertyDescriptor) => {
+    const method = descriptor.value;
+    
+    descriptor.value = async function (...args: any[]) {
+      const start = Date.now();
+      try {
+        const result = await method.apply(this, args);
+        const duration = Date.now() - start;
+        
+        // Send metrics to monitoring service
+        metrics.timing(`${operation}.duration`, duration);
+        metrics.increment(`${operation}.success`);
+        
+        return result;
+      } catch (error) {
+        metrics.increment(`${operation}.error`);
+        throw error;
+      }
+    };
+  };
+};
+
+// Usage
+class LessonPlanService {
+  @trackPerformance('lessonPlan.generate')
+  async generateLessonPlan(params: LessonPlanParams): Promise<LessonPlan> {
+    // Implementation
+  }
+}
+```
+
+-----
+
+## 11. Future Enhancements
+
+### Phase 2 Features
+
+- **Collaborative Planning:** Real-time collaboration between teachers
+- **Student Progress Tracking:** Integration with assessment data
+- **Parent Communication:** Automated progress reports
+- **Mobile App:** Native iOS/Android applications
+
+### Phase 3 Features
+
+- **AI Teaching Assistant:** Chatbot for instant help
+- **Video Lesson Generator:** Automated video content creation
+- **Adaptive Assessments:** AI-powered personalized testing
+- **Virtual Reality Labs:** Immersive practical experiences
+
+### Integration Roadmap
+
+- **Learning Management Systems:** Moodle, Google Classroom integration
+- **School Information Systems:** SIMS, Bromcom connectivity
+- **Video Platforms:** YouTube, Vimeo embedding
+- **Communication Tools:** Microsoft Teams, Slack integration
+
+-----
+
+## 12. Success Metrics
+
+### Key Performance Indicators (KPIs)
+
+- **Time Savings:** Average hours saved per teacher per week
+- **Adoption Rate:** Percentage of features actively used
+- **User Satisfaction:** Net Promoter Score (NPS)
+- **Content Quality:** Teacher rating of generated content
+- **Curriculum Coverage:** Percentage of specifications covered
+- **Student Outcomes:** Improvement in assessment scores
+
+### Technical Metrics
+
+- **Response Time:** < 2 seconds for content generation
+- **Uptime:** 99.9% availability
+- **Error Rate:** < 0.1% of requests
+- **User Growth:** Month-over-month user acquisition
+- **Feature Usage:** Most/least used features
+
+-----
+
+This technical specification provides a comprehensive foundation for building EduFlow. The next step would be to create detailed wireframes, set up the development environment, and begin with the MVP implementation focusing on core lesson planning and resource creation features.
