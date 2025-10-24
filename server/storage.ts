@@ -102,7 +102,7 @@ export class DatabaseStorage implements IStorage {
       // Return a mock user object when database is unavailable
       console.warn("Database unavailable, returning mock user data");
       return {
-        id: userData.id,
+        id: userData.id || crypto.randomUUID(),
         email: userData.email || '',
         firstName: userData.firstName || '',
         lastName: userData.lastName || '',
