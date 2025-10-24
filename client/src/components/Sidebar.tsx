@@ -1,5 +1,6 @@
 import { useLocation, Link } from "wouter";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: "fas fa-home" },
@@ -16,6 +17,28 @@ const navigation = [
 
 export default function Sidebar() {
   const [location] = useLocation();
+  const { user } = useAuth();
+  
+  const getInitials = (firstName?: string, lastName?: string) => {
+    if (!firstName && !lastName) return "?";
+    const firstInitial = firstName?.[0] || "";
+    const lastInitial = lastName?.[0] || "";
+    return (firstInitial + lastInitial).toUpperCase() || "?";
+  };
+  
+  const getUserName = (user: any) => {
+    if (user?.firstName && user?.lastName) {
+      return `${user.firstName} ${user.lastName}`;
+    }
+    if (user?.email) {
+      return user.email.split("@")[0];
+    }
+    return "User";
+  };
+  
+  const getUserRole = (user: any) => {
+    return user?.subject ? `${user.subject} Teacher` : "Teacher";
+  };
 
   return (
     <aside className="w-64 bg-card border-r border-border flex flex-col" data-testid="sidebar">
@@ -55,17 +78,32 @@ export default function Sidebar() {
       
       <div className="p-4 border-t border-border">
         <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-accent rounded-full flex items-center justify-center">
-            <span className="text-accent-foreground text-sm font-medium">JS</span>
-          </div>
+          {(user as any)?.profileImageUrl ? (
+            <img 
+              src={(user as any).profileImageUrl} 
+              alt="Profile" 
+              className="w-8 h-8 rounded-full"
+            />
+          ) : (
+            <div className="w-8 h-8 bg-accent rounded-full flex items-center justify-center">
+              <span className="text-accent-foreground text-sm font-medium">
+                {getInitials((user as any)?.firstName, (user as any)?.lastName)}
+              </span>
+            </div>
+          )}
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-foreground truncate">Jane Smith</p>
-            <p className="text-xs text-muted-foreground truncate">Mathematics Teacher</p>
+            <p className="text-sm font-medium text-foreground truncate" data-testid="text-user-name">
+              {getUserName(user)}
+            </p>
+            <p className="text-xs text-muted-foreground truncate" data-testid="text-user-role">
+              {getUserRole(user)}
+            </p>
           </div>
           <button 
             className="text-muted-foreground hover:text-foreground"
             onClick={() => window.location.href = "/api/logout"}
             data-testid="button-logout"
+            title="Logout"
           >
             <i className="fas fa-sign-out-alt w-4 h-4"></i>
           </button>

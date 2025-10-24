@@ -1,16 +1,25 @@
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import Sidebar from "@/components/Sidebar";
 import Header from "@/components/Header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Exams() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
+  const [, navigate] = useLocation();
+  
+  const { data: resources = [], isLoading: resourcesLoading } = useQuery<any[]>({
+    queryKey: ["/api/resources", "exam_paper"],
+    enabled: isAuthenticated,
+  });
 
-  // Redirect to home if not authenticated
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       toast({
@@ -57,7 +66,10 @@ export default function Exams() {
                   Create formal exam papers based on past paper trends and exam board specifications. 
                   Perfect for mock exams, end-of-topic tests, and predicted exam papers.
                 </p>
-                <Button data-testid="button-create-exam">
+                <Button 
+                  onClick={() => navigate("/generator?type=exam_paper")}
+                  data-testid="button-create-exam"
+                >
                   <i className="fas fa-plus mr-2"></i>
                   Create New Exam Paper
                 </Button>
@@ -87,6 +99,63 @@ export default function Exams() {
                 </CardContent>
               </Card>
             </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <span>Your Exam Papers</span>
+                  <Button variant="outline" size="sm" onClick={() => navigate("/resources")}>
+                    View All Resources
+                  </Button>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {resourcesLoading ? (
+                  <div className="space-y-3">
+                    {[1, 2, 3].map(i => (
+                      <div key={i} className="flex items-center space-x-4">
+                        <Skeleton className="h-12 w-12 rounded" />
+                        <div className="space-y-2 flex-1">
+                          <Skeleton className="h-4 w-3/4" />
+                          <Skeleton className="h-3 w-1/2" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (() => {
+                  const examPapers = resources.filter((r: any) => r.resourceType === "exam_paper");
+                  return examPapers.length > 0 ? (
+                    <div className="space-y-3">
+                      {examPapers.slice(0, 5).map((resource: any) => (
+                        <div key={resource.id} className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-muted transition-colors">
+                          <div className="flex items-center space-x-3">
+                            <div className="w-10 h-10 bg-chart-4/10 rounded flex items-center justify-center">
+                              <i className="fas fa-file-contract text-chart-4"></i>
+                            </div>
+                            <div>
+                              <h4 className="font-medium">{resource.title}</h4>
+                              <p className="text-sm text-muted-foreground">{resource.subject} • {resource.yearGroup}</p>
+                            </div>
+                          </div>
+                          <Badge variant="secondary">{new Date(resource.createdAt).toLocaleDateString()}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <i className="fas fa-file-contract text-4xl mb-3 opacity-50"></i>
+                      <p className="mb-3">No exam papers yet. Create your first one!</p>
+                      <button 
+                        onClick={() => navigate("/generator?type=exam_paper")}
+                        className="text-primary hover:underline font-medium"
+                      >
+                        Get Started →
+                      </button>
+                    </div>
+                  );
+                })()}
+              </CardContent>
+            </Card>
           </div>
         </main>
       </div>

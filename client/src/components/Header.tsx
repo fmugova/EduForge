@@ -1,9 +1,13 @@
+import { useLocation } from "wouter";
+
 interface HeaderProps {
   title?: string;
   description?: string;
 }
 
 export default function Header({ title = "Dashboard", description = "Create and manage your teaching resources" }: HeaderProps) {
+  const [, navigate] = useLocation();
+  
   return (
     <header className="bg-card border-b border-border px-6 py-4" data-testid="header">
       <div className="flex items-center justify-between">
@@ -18,6 +22,7 @@ export default function Header({ title = "Dashboard", description = "Create and 
           </button>
           <button 
             className="bg-primary text-primary-foreground px-4 py-2 rounded-md font-medium hover:bg-primary/90 transition-colors"
+            onClick={() => navigate("/generator")}
             data-testid="button-quick-generate"
           >
             <i className="fas fa-plus mr-2"></i>
