@@ -44,10 +44,7 @@ export const users = pgTable("users", {
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   subject: varchar("subject"),
-  schoolId: varchar("school_id").references(() => schools.id),
-  subjectSpecialties: text("subject_specialties").array(),
-  yearGroups: text("year_groups").array(),
-  role: varchar("role").default("teacher"),
+  school: varchar("school"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

@@ -2,6 +2,22 @@
 
 This is an AI-powered educational resource generation platform called EduGen AI. It allows teachers to create curriculum-aligned teaching resources like presentations, worksheets, quizzes, exam papers, and lesson plans using artificial intelligence. The system integrates with UK exam board specifications and provides features for resource management, file storage, analytics, and user authentication.
 
+## Recent Updates (October 24, 2025)
+
+### Navigation and Page Integration
+- Connected all resource type pages (Presentations, Worksheets, Quizzes, Exams) to AI Generator with proper navigation
+- Added user's recent resources display on each resource type page with proper filtering
+- Updated Sidebar to display actual logged-in user information (name, initials, profile picture, role) from auth
+- Fixed Header "Quick Generate" button to navigate to Generator page
+- Implemented proper empty states with "Get Started" CTA buttons on all resource pages
+- Fixed critical bug where empty state wasn't showing when user had no resources of specific type
+
+### Database Schema Fixes
+- Fixed schema mismatch between code and database
+- Removed `preferences`, `schoolId` fields from users schema to match existing database
+- Database now correctly has: id, email, first_name, last_name, profile_image_url, subject, school, created_at, updated_at
+- Added error handling in storage layer for database unavailability with graceful fallbacks
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language.
