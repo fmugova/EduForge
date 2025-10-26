@@ -833,50 +833,61 @@ All generated resources follow strict quality standards:
 **GRADE BANDING FOR ${subject.toUpperCase()}:**
 - **Foundation Tier (Grades 1-5)**: Focus on State, Describe, Explain, Calculate (basic)
 - **Higher Tier (Grades 4-9)**: All command words, emphasis on Evaluate, Assess, Suggest for top grades
-- **Crossover (Grades 4-5)**: Questions accessible to both tiers but differentiated by scaffolding`,
+- **Crossover (Grades 4-5)**: Questions accessible to both tiers but differentiated by scaffolding
+- **A-Level (Grades A* to E)**: Advanced command words with emphasis on Evaluate, Analyse, Discuss, Justify for A*/A grades`,
 
       'Edexcel': `**EDEXCEL/PEARSON COMMAND WORD FRAMEWORK:**
 
-**BASIC (Grades 1-3):**
+**GCSE BASIC (Grades 1-3):**
 - **State/Give**: Simple factual recall
 - **Label**: Add labels to diagram
 - **Complete**: Finish sentence/table/calculation
 
-**INTERMEDIATE (Grades 4-6):**
+**GCSE INTERMEDIATE (Grades 4-6):**
 - **Describe**: Detailed account of features/processes
 - **Explain**: Reasons with scientific understanding
 - **Calculate**: Show method and working clearly
 - **Compare**: Structured comparison with similarities/differences
 
-**ADVANCED (Grades 7-9):**
+**GCSE ADVANCED (Grades 7-9):**
 - **Evaluate**: Weigh evidence and make judgments
 - **Analyse**: Examine data/information systematically
 - **Discuss**: Present key points with developed arguments
 - **Assess**: Make informed judgment considering factors
 
-**PRACTICAL SKILLS (All Grades):**
+**A-LEVEL (Grades A* to E):**
+- **Grade E-D**: Basic understanding with simple application
+- **Grade C-B**: Clear understanding with developed application and analysis
+- **Grade A*-A**: Sophisticated evaluation, synthesis, and critical analysis with independent judgement
+
+**PRACTICAL SKILLS (All Levels):**
 - **Plan**: Design investigation including variables
 - **Predict**: Forecast outcome using scientific knowledge
 - **Conclude**: Summarize findings from data/evidence`,
 
       'OCR': `**OCR COMMAND WORD FRAMEWORK:**
 
-**FOUNDATION (Grades 1-4):**
+**GCSE FOUNDATION (Grades 1-4):**
 - **State**: Give brief factual information
 - **Describe**: Account of observations/processes
 - **Identify**: Select/name appropriate information
 
-**DEVELOPING (Grades 4-6):**
+**GCSE DEVELOPING (Grades 4-6):**
 - **Explain**: Link cause and effect with reasoning
 - **Compare**: Identify similarities and differences
 - **Calculate**: Mathematical solution with working
 - **Outline**: Brief summary of main points
 
-**HIGHER (Grades 6-9):**
+**GCSE HIGHER (Grades 6-9):**
 - **Analyse**: Break down and examine systematically
 - **Evaluate**: Make judgments on evidence/arguments
 - **Discuss**: Explore issues from different perspectives
 - **Justify**: Support choices with scientific reasoning
+
+**A-LEVEL GRADING (A* to E):**
+- **Grade E-D**: Recall and basic application of knowledge
+- **Grade C-B**: Analysis and evaluation with supporting evidence
+- **Grade A*-A**: Critical evaluation, synthesis, and independent reasoning with sophisticated understanding
 
 **SYNOPTIC ASSESSMENT:**
 - **Assess**: Informed judgment using multiple sources
@@ -884,25 +895,31 @@ All generated resources follow strict quality standards:
 
       'WJEC': `**WJEC/EDUQAS COMMAND WORD FRAMEWORK:**
 
-**BASIC RECALL:**
+**GCSE BASIC RECALL:**
 - **State/Name/Give**: Factual information
 - **List**: Multiple brief points
 
-**COMPREHENSION:**
+**GCSE COMPREHENSION:**
 - **Describe**: Detailed characteristics/processes
 - **Outline**: Main features/stages
 - **Identify**: Select from information provided
 
-**APPLICATION:**
+**GCSE APPLICATION:**
 - **Explain**: Reasoning with scientific principles
 - **Calculate**: Numerical work with units
 - **Compare/Contrast**: Structured similarities/differences
 
-**HIGHER ORDER:**
+**GCSE HIGHER ORDER (Grades 7-9):**
 - **Analyse**: Interpret data/trends systematically
 - **Evaluate**: Weigh up evidence/arguments
 - **Discuss**: Balanced consideration of issues
-- **Suggest**: Creative application to unfamiliar situations`,
+- **Suggest**: Creative application to unfamiliar situations
+
+**A-LEVEL (Grades A* to E):**
+- **Grade E**: Basic knowledge recall and simple application
+- **Grade D-C**: Understanding with developed reasoning and analysis
+- **Grade B-A**: Sophisticated evaluation and critical thinking
+- **Grade A***: Outstanding synthesis, independent judgement, and creative application`,
 
       'CIE': `**CAMBRIDGE INTERNATIONAL COMMAND WORDS:**
 
@@ -926,7 +943,13 @@ All generated resources follow strict quality standards:
 - **Evaluate**: Assess significance/quality
 - **Discuss**: Balanced argument
 - **Suggest**: Reasoned proposal
-- **Justify**: Support with evidence/reasoning`
+- **Justify**: Support with evidence/reasoning
+
+**A-LEVEL GRADE BANDS:**
+- **Grade E**: Basic recall with limited application
+- **Grade D-C**: Clear understanding with developing analysis
+- **Grade B-A**: Strong evaluation and synthesis skills
+- **Grade A***: Exceptional critical analysis, independent thinking, and sophisticated conceptual understanding`
     };
 
     return commandWordFrameworks[examBoard] || commandWordFrameworks['AQA'];
@@ -988,8 +1011,8 @@ Return as JSON with this structure:
   "questions": [
     {
       "questionNumber": 1,
-      "tier": "foundation/higher",
-      "gradeRange": "1-3/4-6/7-9",
+      "tier": "foundation/higher/a-level",
+      "gradeRange": "1-3/4-6/7-9/E-D/C-B/A-A*",
       "commandWord": "explain/evaluate/etc",
       "marks": number,
       "assessmentObjectives": ["AO1", "AO2"],
