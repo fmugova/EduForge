@@ -1,4 +1,3 @@
-
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
@@ -18,7 +17,7 @@ import {
   sanitizeChatInput,
   sanitizeLearningObjectives,
   sanitizeMetadata,
-  sanitizeGeneratedContent
+  sanitizeGeneratedContent // Renamed from sanitizeTextInput
 } from "./utils/sanitization";
 
 const generateResourceSchema = z.object({
@@ -114,43 +113,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Auth middleware
-
-import type { Express } from "express";
-import { createServer, type Server } from "http";
-import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
-import { openaiService } from "./openai";
-import { simpleExportService } from "./simpleExport";
-import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
-import { ObjectPermission } from "./objectAcl";
-import { insertResourceSchema, insertGenerationHistorySchema, insertAnalyticsSchema } from "@shared/schema";
-import { z } from "zod";
-import {
-  sanitizeResourceTitle,
-  sanitizeResourceDescription,
-  sanitizeEducationalContent,
-  sanitizeTopic,
-  sanitizeSubject,
-  sanitizeChatInput,
-  sanitizeLearningObjectives,
-  sanitizeMetadata,
-  sanitizeGeneratedContent // Renamed from sanitizeTextInput
-} from "./utils/sanitization";
-
-const generateResourceSchema = z.object({
-  subject: z.string(),
-  examBoard: z.string(),
-  yearGroup: z.string(),
-  topic: z.string(),
-  resourceType: z.enum(["presentation", "worksheet", "quiz", "exam_paper", "lesson_plan"]),
-  learningObjectives: z.array(z.string()).optional(),
-  includePriorKnowledge: z.boolean().optional(),
-  includeDifferentiation: z.boolean().optional(),
-  additionalRequirements: z.string().optional(),
-});
-
-export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
 
