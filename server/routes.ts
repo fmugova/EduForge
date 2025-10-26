@@ -1232,6 +1232,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Feedback submission endpoint
+  app.post("/api/feedback", async (req, res) => {
+    try {
+      const { type, message, email } = req.body;
+
+      if (!message || !type) {
+        return res.status(400).json({ error: "Type and message are required" });
+      }
+
+      const userId = req.user?.id || "anonymous";
+      const userEmail = req.user?.email || email || "not-provided";
+
+      // Store feedback in database
+      const feedback = await storage.createFeedback({
+        userId,
+        type,
+        message,
+        email: userEmail,
+        userAgent: req.headers["user-agent"] || "unknown",
+        path: req.body.path || "unknown",
+      });
+
+      console.log(`[FEEDBACK] ${type.toUpperCase()} from ${userEmail}:`, message.substring(0, 100));
+
+      res.json({ success: true, feedbackId: feedback.id });
+    } catch (error) {
+      console.error("Failed to submit feedback:", error);
+      res.status(500).json({ error: "Failed to submit feedback" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

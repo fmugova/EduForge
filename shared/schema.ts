@@ -9,9 +9,10 @@ import {
   text,
   integer,
   boolean,
-  pgEnum
+  pgEnum,
+  serial
 } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Session storage table.
@@ -351,3 +352,19 @@ export type InsertGenerationHistory = z.infer<typeof insertGenerationHistorySche
 export type GenerationHistory = typeof generationHistory.$inferSelect;
 export type InsertAnalytics = z.infer<typeof insertAnalyticsSchema>;
 export type Analytics = typeof analytics.$inferSelect;
+
+// Feedback table for user feedback, bug reports, and feature requests
+export const feedback = pgTable("feedback", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  type: text("type").notNull(), // bug, crash, improvement, general
+  message: text("message").notNull(),
+  email: text("email"),
+  userAgent: text("user_agent"),
+  path: text("path"),
+  status: text("status").default("new"), // new, reviewing, resolved
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const feedbackInsertSchema = createInsertSchema(feedback);
+export const feedbackSelectSchema = createSelectSchema(feedback);

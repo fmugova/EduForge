@@ -6,6 +6,7 @@ import {
   curriculumPlans,
   curriculumUnits,
   plannerEntries,
+  feedbackTable, // Assuming feedbackTable is exported from schema
   type User,
   type UpsertUser,
   type Resource,
@@ -18,6 +19,7 @@ import {
   type InsertCurriculumPlan,
   type CurriculumUnit,
   type InsertCurriculumUnit,
+  type Feedback, // Assuming Feedback type is exported from schema
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql, count } from "drizzle-orm";
@@ -69,6 +71,18 @@ export interface IStorage {
   updatePlannerEntry(id: string, updates: any, userId: string): Promise<any>;
   deletePlannerEntry(id: string, userId: string): Promise<boolean>;
   getResourcesByType(userId: string, resourceType: string): Promise<Resource[]>;
+
+  // Feedback operations
+  createFeedback(data: {
+    userId: string;
+    type: string;
+    message: string;
+    email: string;
+    userAgent: string;
+    path: string;
+  }): Promise<Feedback>;
+  getAllFeedback(): Promise<Feedback[]>;
+
   // Health check
   healthCheck(): Promise<{ status: 'healthy' | 'unhealthy'; error?: string }>;
 }
@@ -407,6 +421,35 @@ export class DatabaseStorage implements IStorage {
       .from(resources)
       .where(and(eq(resources.createdBy, userId), sql`${resources.type} = ${resourceType}`))
       .orderBy(desc(resources.createdAt));
+  }
+
+  // Feedback operations
+  async createFeedback(data: {
+    userId: string;
+    type: string;
+    message: string;
+    email: string;
+    userAgent: string;
+    path: string;
+  }): Promise<Feedback> {
+    const [feedback] = await db
+      .insert(feedbackTable)
+      .values({
+        userId: data.userId,
+        type: data.type,
+        message: data.message,
+        email: data.email,
+        userAgent: data.userAgent,
+        path: data.path,
+      })
+      .returning();
+    return feedback;
+  }
+
+  async getAllFeedback(): Promise<Feedback[]> {
+    return db.query.feedback.findMany({
+      orderBy: desc(feedbackTable.createdAt),
+    });
   }
 
   async healthCheck(): Promise<{ status: 'healthy' | 'unhealthy'; error?: string }> {

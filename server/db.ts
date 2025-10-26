@@ -3,6 +3,8 @@ import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from "ws";
 import * as schema from "@shared/schema";
 
+const feedbackTable = schema.feedback;
+
 neonConfig.webSocketConstructor = ws;
 
 if (!process.env.DATABASE_URL) {
