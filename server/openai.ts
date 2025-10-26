@@ -952,7 +952,7 @@ All generated resources follow strict quality standards:
 - **A-Level (Grades A* to E)**: Advanced command words with emphasis on Evaluate, Analyse, Discuss, Justify for A*/A grades
 `,
 
-      'Edexcel': `**EDEXCEL/PEARSON COMMAND WORD FRAMEWORK:**
+      Edexcel: `**EDEXCEL/PEARSON COMMAND WORD FRAMEWORK:**
 
 **GCSE BASIC (Grades 1-3):**
 - **State/Give**: Simple factual recall
