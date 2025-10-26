@@ -334,7 +334,7 @@ For interactive lessons, structure should include:
 - multimedia_integration: videos, animations, and interactive content suggestions
 - student_choice: options for different learning pathways
 - peer_assessment: opportunities for students to evaluate each other's work
-- real_time_feedback: immediate response and adjustment opportunities
+- real_time_feedback: response and adjustment opportunities
 - technology_integration: digital tools and platforms to enhance learning
 - differentiated_pathways: multiple routes through the content for different abilities
 
@@ -1708,7 +1708,7 @@ Focus on creating high-quality, educationally valuable questions that teachers c
 - Elicit-Confront-Resolve sequences for addressing misconceptions
 - Predict-Observe-Explain (POE) activities
 - Concept mapping for knowledge organization
-- Practical work with clear learning intentions tied to conceptual understanding
+- Practical investigations with clear learning intentions tied to conceptual understanding
 
 **6. EFFECTIVE RESOURCE DESIGN**
 - Clear learning objectives aligned with curriculum progression
