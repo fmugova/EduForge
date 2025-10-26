@@ -23,40 +23,39 @@ type SubjectPersonality = 'Mathematics' | 'Science' | 'English' | 'History' | 'G
 
 export default function ChatAssistant() {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([
+  const [suggestions, setSuggestions] = useState<string[]>([]);
 
-const [suggestions, setSuggestions] = useState<string[]>([]);
-
-const getContextualSuggestions = () => {
-  const currentPath = window.location.pathname;
-  const suggestionMap: Record<string, string[]> = {
-    '/dashboard': [
-      'How can I quickly generate a lesson plan?',
-      'What are the best practices for differentiation?',
-      'Show me how to use Bloom\'s Taxonomy questions'
-    ],
-    '/generator': [
-      'How do I create GCSE practice papers?',
-      'What exam board specifications are supported?',
-      'Can you help me with prior knowledge content?'
-    ],
-    '/library': [
-      'How can I organize my resources better?',
-      'Show me how to export presentations',
-      'How do I share resources with colleagues?'
-    ]
+  const getContextualSuggestions = () => {
+    const currentPath = window.location.pathname;
+    const suggestionMap: Record<string, string[]> = {
+      '/dashboard': [
+        'How can I quickly generate a lesson plan?',
+        'What are the best practices for differentiation?',
+        'Show me how to use Bloom\'s Taxonomy questions'
+      ],
+      '/generator': [
+        'How do I create GCSE practice papers?',
+        'What exam board specifications are supported?',
+        'Can you help me with prior knowledge content?'
+      ],
+      '/library': [
+        'How can I organize my resources better?',
+        'Show me how to export presentations',
+        'How do I share resources with colleagues?'
+      ]
+    };
+    return suggestionMap[currentPath] || [
+      'How can I use EduGen AI effectively?',
+      'What features are available?',
+      'Can you help me get started?'
+    ];
   };
-  return suggestionMap[currentPath] || [
-    'How can I use EduGen AI effectively?',
-    'What features are available?',
-    'Can you help me get started?'
-  ];
-};
 
-useEffect(() => {
-  setSuggestions(getContextualSuggestions());
-}, [window.location.pathname]);
+  useEffect(() => {
+    setSuggestions(getContextualSuggestions());
+  }, []);
 
+  const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: '1',
       type: 'assistant',
@@ -72,10 +71,16 @@ useEffect(() => {
 
   const chatMutation = useMutation({
     mutationFn: async (question: string) => {
+      // Get current page context
+      const currentPage = window.location.pathname;
+      const recentActivity = localStorage.getItem('recentActivity') || '';
+      
       const response = await apiRequest("POST", "/api/chat", { 
         question, 
         mode: chatMode,
-        subject: subjectPersonality !== 'General' ? subjectPersonality : undefined 
+        subject: subjectPersonality !== 'General' ? subjectPersonality : undefined,
+        currentPage,
+        recentActivity
       });
       return await response.json();
     },

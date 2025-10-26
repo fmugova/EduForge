@@ -65,11 +65,28 @@ export default function Generator() {
       return;
     }
     
+    const filteredObjectives = generationForm.learningObjectives.filter(obj => obj.trim() !== "");
+    
+    if (filteredObjectives.length === 0) {
+      toast({
+        title: "Learning Objectives Needed",
+        description: "Please add at least one learning objective for better resource quality",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Show preview of what will be generated
+    toast({
+      title: "Generating Your Resource",
+      description: `Creating ${generationForm.resourceType} for ${generationForm.yearGroup} ${generationForm.subject} (${generationForm.examBoard})...`,
+    });
+    
     setShowGenerationModal(true);
     
     const formData = {
       ...generationForm,
-      learningObjectives: generationForm.learningObjectives.filter(obj => obj.trim() !== "")
+      learningObjectives: filteredObjectives
     };
     
     generateResourceMutation.mutate(formData);

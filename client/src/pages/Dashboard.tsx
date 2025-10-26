@@ -55,19 +55,28 @@ export default function Dashboard() {
       const response = await apiRequest("POST", "/api/generate", data);
       return await response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
-        title: "Resource Generated",
-        description: "Your educational resource has been created successfully!",
+        title: "Resource Generated Successfully! 🎉",
+        description: `${data.resource.title} is ready to use. Check your Resource Library to view it.`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/resources"] });
       queryClient.invalidateQueries({ queryKey: ["/api/analytics"] });
       setShowGenerationModal(false);
+      
+      // Track recent activity for AI context
+      localStorage.setItem('recentActivity', `Generated ${data.resource.type} for ${data.resource.subject} - ${data.resource.topic}`);
     },
     onError: (error) => {
+      console.error('Generation error details:', error);
+      const errorMessage = error.message || "Failed to generate resource. Please try again.";
+      const suggestions = errorMessage.includes('API') 
+        ? "Check your internet connection and try again." 
+        : "Try simplifying your request or contact support if the issue persists.";
+      
       toast({
         title: "Generation Failed",
-        description: error.message || "Failed to generate resource",
+        description: `${errorMessage}\n\n${suggestions}`,
         variant: "destructive",
       });
       setShowGenerationModal(false);

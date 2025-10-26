@@ -295,27 +295,48 @@ Follow evidence-based pedagogical sequence incorporating cognitive science resea
   }
 
   private buildPrompt(request: GenerationRequest): string {
-    let prompt = `Create a ${request.resourceType} for ${request.subject} based on the following specifications:
+    let prompt = `Create a comprehensive ${request.resourceType} for ${request.subject} that is:
+- Fully aligned with ${request.examBoard} ${request.yearGroup} specification
+- Pedagogically sound with clear learning progression
+- Immediately usable in classroom without modification
+- Engaging and interactive for students
 
+**SPECIFICATIONS:**
 Subject: ${request.subject}
 Exam Board: ${request.examBoard}
 Year Group: ${request.yearGroup}
-Topic: ${request.topic}`;
+Topic: ${request.topic}
+
+**QUALITY REQUIREMENTS:**
+- Include specific examples relevant to ${request.yearGroup} students
+- Use age-appropriate language and complexity
+- Provide clear success criteria for each learning objective
+- Include formative assessment opportunities
+- Add real-world applications where relevant`;
 
     if (request.learningObjectives?.length) {
-      prompt += `\nLearning Objectives: ${request.learningObjectives.join(", ")}`;
+      prompt += `\n\n**LEARNING OBJECTIVES:**\n${request.learningObjectives.map((obj, i) => `${i + 1}. ${obj}`).join('\n')}`;
     }
 
     if (request.includePriorKnowledge) {
-      prompt += `\nInclude a prior knowledge review section that covers prerequisite concepts students need before starting this topic.`;
+      prompt += `\n\n**PRIOR KNOWLEDGE SECTION:**
+Include a diagnostic starter activity (5-10 mins) that:
+- Assesses prerequisite knowledge explicitly
+- Identifies potential misconceptions early
+- Connects to previous learning topics
+- Provides teacher guidance on addressing gaps`;
     }
 
     if (request.includeDifferentiation) {
-      prompt += `\nInclude differentiation strategies with support activities for struggling students and extension activities for advanced students.`;
+      prompt += `\n\n**DIFFERENTIATION STRATEGIES:**
+Provide three levels throughout the resource:
+- **Support (Foundation)**: Scaffolded activities with visual aids, simplified vocabulary, step-by-step guidance
+- **Core (Expected)**: Standard activities meeting curriculum expectations
+- **Challenge (Extension)**: Higher-order thinking tasks, cross-curricular links, independent research`;
     }
 
     if (request.additionalRequirements) {
-      prompt += `\nAdditional Requirements: ${request.additionalRequirements}`;
+      prompt += `\n\n**ADDITIONAL REQUIREMENTS:**\n${request.additionalRequirements}`;
     }
 
     // Add BEST framework for science subjects
