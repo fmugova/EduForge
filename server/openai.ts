@@ -1437,9 +1437,9 @@ Create a structured educational resource in JSON format with evidence-based teac
 **Requirements:**
 - Follow BEST evidence-based learning progression
 - Include diagnostic questions to reveal misconceptions
-- Provide response activities to address common misunderstandings
+- Provide response activities to address identified misconceptions
 - Use constructivist teaching approaches
-- Ensure effective sequencing of key concepts
+- Ensure sequencing of key concepts
 
 **Learning Objectives:**
 ${data.learningObjectives.join('\n- ')}
