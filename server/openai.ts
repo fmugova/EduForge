@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 
 // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ 
+const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || ""
 });
 
@@ -29,7 +29,7 @@ export interface GeneratedContent {
 export class OpenAIService {
   async generateEducationalResource(request: GenerationRequest): Promise<GeneratedContent> {
     const prompt = this.buildPrompt(request);
-    
+
     try {
       console.log('Making OpenAI request with prompt length:', prompt.length);
       const response = await openai.chat.completions.create({
@@ -70,7 +70,7 @@ export class OpenAIService {
         message: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack?.substring(0, 500) : undefined
       });
-      
+
       // Return a basic fallback instead of throwing
       return this.createFallbackContent(request);
     }
@@ -127,7 +127,7 @@ PEDAGOGICAL PRINCIPLES (Based on The Science Teacher Framework & Oak National Ac
 **EVIDENCE-BASED TEACHING (Combined Framework):**
 - **Big Ideas Focus**: Build towards powerful knowledge and big concepts rather than isolated facts
 - **Prior Knowledge Activation**: Always start by checking and connecting to what students already know
-- **Diagnostic Teaching**: Identify and address common misconceptions explicitly  
+- **Diagnostic Teaching**: Identify and address common misconceptions explicitly
 - **Cognitive Load Management**: Present information in digestible chunks with clear progression
 - **Deep Learning**: Focus on understanding and connections rather than memorization
 - **Working Scientifically**: Emphasize scientific methods, accuracy vs precision, variables, and evidence-based thinking
@@ -201,7 +201,7 @@ SLIDES 9-12: **GUIDED PRACTICE** (10-15 minutes)
 - Immediate feedback and correction
 - Gradually remove scaffolding
 - Address errors and misconceptions as they arise
-- Ensure all students achieve basic success criteria
+- Ensure all students achieve basic understanding
 
 SLIDES 13-15: **INDEPENDENT PRACTICE** (10-15 minutes)
 - Students apply learning independently
@@ -507,16 +507,16 @@ Provide three levels throughout the resource:
   private validateAndFormatResult(result: any, request: GenerationRequest): GeneratedContent {
     // Debug: log what OpenAI actually returned
     console.log('OpenAI raw result:', JSON.stringify(result, null, 2));
-    
+
     // Framework Compliance Check
     const hasPlaceholders = JSON.stringify(result).match(/\[Insert .+?\]|\[TODO\]|\[Add .+?\]|\.\.\./g);
     if (hasPlaceholders) {
       console.warn('Framework violation: Resource contains placeholders:', hasPlaceholders);
     }
-    
+
     // Extract content - try multiple possible locations
     let content = result.content || "";
-    
+
     // If content is empty, try to extract from structure
     if (!content && result.structure) {
       if (result.structure.slides && Array.isArray(result.structure.slides)) {
@@ -553,7 +553,7 @@ Provide three levels throughout the resource:
         content = JSON.stringify(result.structure);
       }
     }
-    
+
     // If still no content, create basic content from request
     if (!content) {
       content = JSON.stringify({
@@ -600,7 +600,7 @@ Provide three levels throughout the resource:
 
   private createFallbackContent(request: GenerationRequest): GeneratedContent {
     console.log('Creating fallback content for:', request);
-    
+
     const slides = [
       {
         title: `Introduction to ${request.topic}`,
@@ -749,7 +749,7 @@ Ensure the lesson plan is directly implementable using the presentation material
         model: "gpt-4o",
         messages: [
           {
-            role: "system", 
+            role: "system",
             content: this.getSystemPrompt('lesson_plan')
           },
           {
@@ -843,20 +843,20 @@ Return three separate JSON objects in this format:
       });
 
       const result = JSON.parse(response.choices[0].message.content || "{}");
-      
+
       return {
-        foundation: this.validateAndFormatResult(result.foundation, { 
-          ...originalResource, 
+        foundation: this.validateAndFormatResult(result.foundation, {
+          ...originalResource,
           resourceType: originalResource.type,
           additionalRequirements: "Foundation level differentiation"
         }),
-        core: this.validateAndFormatResult(result.core, { 
-          ...originalResource, 
+        core: this.validateAndFormatResult(result.core, {
+          ...originalResource,
           resourceType: originalResource.type,
           additionalRequirements: "Core level differentiation"
         }),
-        extension: this.validateAndFormatResult(result.extension, { 
-          ...originalResource, 
+        extension: this.validateAndFormatResult(result.extension, {
+          ...originalResource,
           resourceType: originalResource.type,
           additionalRequirements: "Extension level differentiation"
         })
@@ -869,11 +869,11 @@ Return three separate JSON objects in this format:
 
   async chatAssistant(question: string, context?: string, mode: 'standard' | 'socratic' = 'standard', subject?: string, userResources?: any[]): Promise<string> {
     const systemPrompt = this.getChatSystemPrompt(mode, subject);
-    
+
     // Enhance context with user's existing resources if available
     let enhancedContext = context;
     if (userResources && userResources.length > 0) {
-      const resourceSummary = `\n\nUser's Recent Resources:\n${userResources.slice(0, 3).map(r => 
+      const resourceSummary = `\n\nUser's Recent Resources:\n${userResources.slice(0, 3).map(r =>
         `- ${r.title} (${r.resourceType}) for ${r.subject} ${r.yearGroup}`
       ).join('\n')}`;
       enhancedContext = context ? context + resourceSummary : resourceSummary;
@@ -1348,8 +1348,8 @@ Format as ready-to-send communications (emails, letters, or messages) that teach
           },
           {
             role: "user",
-            content: context 
-              ? `Context: ${context}\n\nGenerate parent communication for: ${topic}` 
+            content: context
+              ? `Context: ${context}\n\nGenerate parent communication for: ${topic}`
               : `Generate parent communication for: ${topic}`
           }
         ],
@@ -1470,7 +1470,7 @@ Ensure the plan:
           {
             role: "user",
             content: `Generate comprehensive curriculum plan for:
-            
+
 Subject: ${planData.subject}
 Exam Board: ${planData.examBoard}
 Year Groups: ${planData.yearGroups.join(", ")}
@@ -1481,7 +1481,7 @@ Start Date: ${planData.startDate}
 End Date: ${planData.endDate}
 
 Term Structure:
-${Object.entries(planData.termStructure).map(([term, dates]: [string, any]) => 
+${Object.entries(planData.termStructure).map(([term, dates]: [string, any]) =>
   `${term}: ${dates.start} to ${dates.end} (Half-term: ${dates.halfTerm})`
 ).join("\n")}
 
@@ -1510,10 +1510,10 @@ Create a detailed, sequenced curriculum plan that ensures progression and exam r
   }): Promise<any> {
     try {
       const questionsPerLevel = data.questionsPerLevel || 3;
-      
+
       // Get exam board specific command words and standards
       const examBoardFramework = this.getExamBoardCommandWords(data.examBoard, data.subject);
-      
+
       const systemPrompt = `You are an expert educational assessment designer specializing in Bloom's Revised Taxonomy and ${data.examBoard} exam board standards. Generate comprehensive questions that target all six cognitive levels, ensuring progression from lower-order to higher-order thinking skills.
 
 ${examBoardFramework}
@@ -1525,7 +1525,7 @@ ${examBoardFramework}
 - Focus: Retrieving relevant knowledge from long-term memory
 - Question Types: Factual recall, definitions, basic identification
 
-**2. UNDERSTAND (Comprehension)**  
+**2. UNDERSTAND (Comprehension)**
 - Key Verbs: Summarize, explain, interpret, classify, compare, exemplify, paraphrase, translate
 - Focus: Constructing meaning from instructional messages
 - Question Types: Explanations, comparisons, classifications, examples
@@ -1583,7 +1583,7 @@ Return as JSON:
     },
     "understand": {
       "description": "Comprehension and meaning-making",
-      "cognitiveLevel": "Lower-order thinking", 
+      "cognitiveLevel": "Lower-order thinking",
       "questions": [...]
     },
     "apply": {
@@ -1598,7 +1598,7 @@ Return as JSON:
     },
     "evaluate": {
       "description": "Making judgments and assessments",
-      "cognitiveLevel": "Higher-order thinking", 
+      "cognitiveLevel": "Higher-order thinking",
       "questions": [...]
     },
     "create": {
@@ -1626,7 +1626,7 @@ Return as JSON:
         model: "gpt-4o",
         messages: [
           {
-            role: "system", 
+            role: "system",
             content: systemPrompt
           },
           {
@@ -1764,14 +1764,14 @@ Create a resource that demonstrates evidence-based practice and supports effecti
       });
 
       const result = JSON.parse(response.choices[0].message.content || "{}");
-      
+
       // Add pedagogical metadata
       if (result.metadata) {
         result.metadata.pedagogical_approach = "Advanced science teaching methodology";
         result.metadata.lesson_structure = "Research-based lesson framework";
         result.metadata.curriculum_principles = "Evidence-based science education";
       }
-      
+
       return result;
     } catch (error) {
       console.error("BEST resource generation error:", error);
@@ -1923,7 +1923,7 @@ These Oak National Academy principles ensure high-quality, evidence-based teachi
   // Ark Curriculum Plus Science Mastery framework integration
   private addArkScienceMasteryFramework(resourceType: string, subject: string): string {
     const isScience = ["Science", "Physics", "Chemistry", "Biology"].includes(subject);
-    
+
     if (!isScience) {
       return "";
     }
@@ -1973,7 +1973,7 @@ Incorporate the four key elements of excellent science education:
    - Low-stakes quiz or quick review of previous learning
    - Gets students immediately focused on learning
 
-2. **FIX IT** (5-10 minutes)  
+2. **FIX IT** (5-10 minutes)
    - Address misconceptions or gaps from previous learning
    - Targeted mini-teaching based on assessment data
    - Reteach key concepts that students struggled with
@@ -2053,7 +2053,7 @@ These principles are derived from effective science teaching research and proven
   "safetyEquipment": ["safety goggles", "lab coats", "etc"],
   "emergencyProcedures": {
     "spillage": "procedure for chemical spills",
-    "injury": "first aid procedures", 
+    "injury": "first aid procedures",
     "fire": "fire safety procedures"
   },
   "technicianNotes": "Special preparation or safety notes for technicians",
@@ -2119,7 +2119,7 @@ ${this.addArkScienceMasteryFramework("lesson_plan", params.subject)}
   "lessonPhases": [
     {
       "phase": "input",
-      "title": "Direct Instruction/Explanation", 
+      "title": "Direct Instruction/Explanation",
       "duration": 15,
       "activities": [
         {
@@ -2144,7 +2144,7 @@ ${this.addArkScienceMasteryFramework("lesson_plan", params.subject)}
       ]
     },
     {
-      "phase": "independent_practice", 
+      "phase": "independent_practice",
       "title": "Independent Application",
       "duration": 15,
       "activities": [

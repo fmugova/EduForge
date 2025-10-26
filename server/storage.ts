@@ -28,7 +28,7 @@ export interface IStorage {
   // User operations
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
-  
+
   // Resource operations
   createResource(resource: InsertResource): Promise<Resource>;
   getResource(id: string): Promise<Resource | undefined>;
@@ -43,11 +43,11 @@ export interface IStorage {
     yearGroup?: string;
     isPublic?: boolean;
   }): Promise<Resource[]>;
-  
+
   // Generation history operations
   createGenerationHistory(history: InsertGenerationHistory): Promise<GenerationHistory>;
   getGenerationHistoryByUser(userId: string, limit?: number): Promise<GenerationHistory[]>;
-  
+
   // Analytics operations
   createAnalyticsEvent(event: InsertAnalytics): Promise<Analytics>;
   getUserAnalytics(userId: string, timeframe: 'week' | 'month' | 'term'): Promise<{
@@ -56,19 +56,21 @@ export interface IStorage {
     resourcesShared: number;
     resourcesByType: Record<string, number>;
   }>;
-  
+
   // Curriculum planning operations
   getCurriculumPlans(userId: string): Promise<CurriculumPlan[]>;
   createCurriculumPlan(data: InsertCurriculumPlan): Promise<CurriculumPlan>;
   getCurriculumUnits(curriculumPlanId: string): Promise<CurriculumUnit[]>;
   createCurriculumUnit(data: InsertCurriculumUnit): Promise<CurriculumUnit>;
-  
+
   // Planner entry operations
   getPlannerEntries(userId: string, startDate?: string, endDate?: string): Promise<any[]>;
   createPlannerEntry(data: any): Promise<any>;
   updatePlannerEntry(id: string, updates: any, userId: string): Promise<any>;
   deletePlannerEntry(id: string, userId: string): Promise<boolean>;
   getResourcesByType(userId: string, resourceType: string): Promise<Resource[]>;
+  // Health check
+  healthCheck(): Promise<{ status: 'healthy' | 'unhealthy'; error?: string }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -139,12 +141,12 @@ export class DatabaseStorage implements IStorage {
       .where(eq(resources.createdBy, userId))
       .orderBy(desc(resources.createdAt))
       .limit(limit);
-    
+
     // Return demo data if no user resources found
     if (userResources.length === 0) {
       return getDemoResourcesByUser(userId).slice(0, limit);
     }
-    
+
     return userResources;
   }
 
@@ -170,7 +172,7 @@ export class DatabaseStorage implements IStorage {
     isPublic?: boolean;
   }): Promise<Resource[]> {
     const conditions = [];
-    
+
     if (query.userId) conditions.push(eq(resources.createdBy, query.userId));
     if (query.subject) conditions.push(eq(resources.subject, query.subject));
     if (query.type) conditions.push(eq(resources.type, query.type as any));
@@ -183,11 +185,11 @@ export class DatabaseStorage implements IStorage {
       .from(resources)
       .where(conditions.length > 0 ? and(...conditions) : undefined)
       .orderBy(desc(resources.createdAt));
-    
+
     // If no results and searching by userId, return demo data
     if (dbResources.length === 0 && query.userId) {
       const demoResources = getDemoResourcesByUser(query.userId);
-      
+
       // Apply filters to demo data
       return demoResources.filter(resource => {
         if (query.subject && resource.subject !== query.subject) return false;
@@ -198,7 +200,7 @@ export class DatabaseStorage implements IStorage {
         return true;
       });
     }
-    
+
     return dbResources;
   }
 
@@ -305,7 +307,7 @@ export class DatabaseStorage implements IStorage {
       resourcesByType,
     };
   }
-  
+
   // Curriculum planning operations
   async getCurriculumPlans(userId: string): Promise<CurriculumPlan[]> {
     return await db
@@ -314,7 +316,7 @@ export class DatabaseStorage implements IStorage {
       .where(eq(curriculumPlans.createdBy, userId))
       .orderBy(desc(curriculumPlans.createdAt));
   }
-  
+
   async createCurriculumPlan(data: InsertCurriculumPlan): Promise<CurriculumPlan> {
     const [plan] = await db
       .insert(curriculumPlans)
@@ -322,7 +324,7 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return plan;
   }
-  
+
   async getCurriculumUnits(curriculumPlanId: string): Promise<CurriculumUnit[]> {
     return await db
       .select()
@@ -330,7 +332,7 @@ export class DatabaseStorage implements IStorage {
       .where(eq(curriculumUnits.curriculumPlanId, curriculumPlanId))
       .orderBy(curriculumUnits.sequenceOrder);
   }
-  
+
   async createCurriculumUnit(data: InsertCurriculumUnit): Promise<CurriculumUnit> {
     const [unit] = await db
       .insert(curriculumUnits)
@@ -342,7 +344,7 @@ export class DatabaseStorage implements IStorage {
   // Planner entry operations
   async getPlannerEntries(userId: string, startDate?: string, endDate?: string): Promise<any[]> {
     let whereConditions = [eq(plannerEntries.userId, userId)];
-    
+
     if (startDate && endDate) {
       whereConditions.push(
         sql`${plannerEntries.date} >= ${startDate}`,
@@ -405,6 +407,18 @@ export class DatabaseStorage implements IStorage {
       .from(resources)
       .where(and(eq(resources.createdBy, userId), sql`${resources.type} = ${resourceType}`))
       .orderBy(desc(resources.createdAt));
+  }
+
+  async healthCheck(): Promise<{ status: 'healthy' | 'unhealthy'; error?: string }> {
+    try {
+      // Simple query to verify database connection
+      await db.execute(sql`SELECT 1`);
+      return { status: 'healthy' };
+    } catch (error: any) {
+      console.error('Database health check failed:', error);
+      // In a real application, you might want to return a more specific error or log it differently
+      return { status: 'unhealthy', error: error.message };
+    }
   }
 }
 

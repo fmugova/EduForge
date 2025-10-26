@@ -1,3 +1,121 @@
+
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { openaiService } from "./openai";
+import { simpleExportService } from "./simpleExport";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { ObjectPermission } from "./objectAcl";
+import { insertResourceSchema, insertGenerationHistorySchema, insertAnalyticsSchema } from "@shared/schema";
+import { z } from "zod";
+import {
+  sanitizeResourceTitle,
+  sanitizeResourceDescription,
+  sanitizeEducationalContent,
+  sanitizeTopic,
+  sanitizeSubject,
+  sanitizeChatInput,
+  sanitizeLearningObjectives,
+  sanitizeMetadata,
+  sanitizeGeneratedContent
+} from "./utils/sanitization";
+
+const generateResourceSchema = z.object({
+  subject: z.string(),
+  examBoard: z.string(),
+  yearGroup: z.string(),
+  topic: z.string(),
+  resourceType: z.enum(["presentation", "worksheet", "quiz", "exam_paper", "lesson_plan"]),
+  learningObjectives: z.array(z.string()).optional(),
+  includePriorKnowledge: z.boolean().optional(),
+  includeDifferentiation: z.boolean().optional(),
+  additionalRequirements: z.string().optional(),
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Health check endpoint - must be before auth setup
+  app.get('/health', async (req, res) => {
+    const health = {
+      status: 'healthy',
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+      environment: process.env.NODE_ENV || 'development',
+      checks: {
+        database: { status: 'unknown', message: '' },
+        auth: { status: 'unknown', message: '' },
+        openai: { status: 'unknown', message: '' },
+        storage: { status: 'unknown', message: '' }
+      }
+    };
+
+    let overallStatus = 'healthy';
+
+    // Check database connection
+    try {
+      await storage.healthCheck();
+      health.checks.database = { status: 'healthy', message: 'Database connection successful' };
+    } catch (error: any) {
+      health.checks.database = { status: 'unhealthy', message: error.message || 'Database connection failed' };
+      overallStatus = 'unhealthy';
+    }
+
+    // Check authentication configuration
+    try {
+      if (!process.env.REPLIT_DOMAINS || !process.env.REPL_ID) {
+        throw new Error('Auth environment variables missing');
+      }
+      health.checks.auth = { status: 'healthy', message: 'Auth configured correctly' };
+    } catch (error: any) {
+      health.checks.auth = { status: 'unhealthy', message: error.message || 'Auth configuration failed' };
+      overallStatus = 'degraded';
+    }
+
+    // Check OpenAI API key
+    try {
+      if (!process.env.OPENAI_API_KEY) {
+        throw new Error('OpenAI API key not configured');
+      }
+      health.checks.openai = { status: 'healthy', message: 'OpenAI API key configured' };
+    } catch (error: any) {
+      health.checks.openai = { status: 'unhealthy', message: error.message || 'OpenAI not configured' };
+      overallStatus = 'degraded';
+    }
+
+    // Check object storage
+    try {
+      const objectStorageService = new ObjectStorageService();
+      // Basic check that service can be instantiated
+      health.checks.storage = { status: 'healthy', message: 'Object storage service available' };
+    } catch (error: any) {
+      health.checks.storage = { status: 'unhealthy', message: error.message || 'Storage service failed' };
+      overallStatus = 'degraded';
+    }
+
+    health.status = overallStatus;
+
+    // Return appropriate status code
+    const statusCode = overallStatus === 'healthy' ? 200 : overallStatus === 'degraded' ? 207 : 503;
+    res.status(statusCode).json(health);
+  });
+
+  // Liveness probe - simple check that server is responding
+  app.get('/health/live', (req, res) => {
+    res.status(200).json({ status: 'alive', timestamp: new Date().toISOString() });
+  });
+
+  // Readiness probe - check if server is ready to accept traffic
+  app.get('/health/ready', async (req, res) => {
+    try {
+      await storage.healthCheck();
+      res.status(200).json({ status: 'ready', timestamp: new Date().toISOString() });
+    } catch (error) {
+      res.status(503).json({ status: 'not ready', timestamp: new Date().toISOString(), error: 'Database not ready' });
+    }
+  });
+
+  // Auth middleware
+
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
