@@ -1,0 +1,226 @@
+Excellent — this next stage moves from *prompt structure* to *content calibration*, which is vital for training your AI tutor to generate **exam-standard questions and model answers**.
+
+Below is a **comprehensive framework + examples** covering:
+
+* Command word definitions by exam board level
+* Grade-banded example questions (Foundation 1–5, Higher 4–9)
+* Required practical examples (with step-by-step model answers)
+* Extended response examples (with structure guidance and exemplar answers)
+
+All examples use a **Science context (AQA GCSE)** for clarity — but I can later expand this to **Maths, English, or Humanities** if you wish.
+
+---
+
+# 🎯 AI Tutor Training Resource: Exam-Specific Question Framework
+
+**Aligned to AQA GCSE Science (Foundation and Higher Tier)**
+**Purpose:** To train the AI tutor to generate, grade, and model exam-standard questioning and responses.
+
+---
+
+## 1. COMMAND WORD REFERENCE (AQA Science)
+
+| Command Word | Cognitive Demand | Description                              | Example Question                                                   |
+| ------------ | ---------------- | ---------------------------------------- | ------------------------------------------------------------------ |
+| State        | Low (Recall)     | Give a short, factual answer             | *State the unit for force.*                                        |
+| Describe     | Low–Medium       | Give an account of what happens          | *Describe what happens when a solid melts.*                        |
+| Explain      | Medium           | Give reasons using scientific ideas      | *Explain why the rate of reaction increases with temperature.*     |
+| Compare      | Medium           | Identify similarities and/or differences | *Compare the structure of arteries and veins.*                     |
+| Calculate    | Medium–High      | Use numerical methods                    | *Calculate the current when 6 V is applied across a 3 Ω resistor.* |
+| Evaluate     | High             | Judge effectiveness using evidence       | *Evaluate the use of renewable energy resources.*                  |
+| Suggest      | High             | Apply knowledge to unfamiliar context    | *Suggest how this new material could be used in a heat shield.*    |
+
+---
+
+## 2. FOUNDATION TIER EXAMPLES (Grades 1–5)
+
+### 🔹 Grade 1–2 (Recall / Basic Understanding)
+
+**Command Word:** *State*
+**Question:** State the symbol for the element oxygen.
+**Model Answer:** O
+
+**Command Word:** *Describe*
+**Question:** Describe what happens when ice melts.
+**Model Answer:** The ice changes from a solid to a liquid because it gains heat energy.
+
+---
+
+### 🔹 Grade 3–4 (Developing Understanding)
+
+**Command Word:** *Explain*
+**Question:** Explain why a metal expands when heated.
+**Step-by-Step Model Answer:**
+
+1. When a metal is heated, the particles gain energy.
+2. They vibrate more and take up more space.
+3. This causes the metal to expand.
+
+**Command Word:** *Compare*
+**Question:** Compare the properties of solids and liquids.
+**Model Answer:** Solids have a fixed shape and volume; liquids have a fixed volume but take the shape of their container.
+
+---
+
+### 🔹 Grade 5 (Crossover with Higher Tier)
+
+**Command Word:** *Calculate*
+**Question:** Calculate the density of a block with mass 200 g and volume 50 cm³.
+**Model Answer:**
+
+* Density = Mass ÷ Volume
+* 200 ÷ 50 = 4 g/cm³
+
+**Command Word:** *Evaluate*
+**Question:** Evaluate the use of biofuels as an energy source.
+**Model Answer:**
+
+* Biofuels are renewable and reduce fossil fuel use.
+* However, growing crops for fuel uses land that could produce food.
+* Overall, biofuels are more sustainable but may not meet all energy demands.
+
+---
+
+## 3. HIGHER TIER EXAMPLES (Grades 4–9)
+
+### 🔹 Grade 4–5 (Application)
+
+**Command Word:** *Explain*
+**Question:** Explain why increasing surface area increases the rate of reaction.
+**Model Answer:**
+
+* More particles are exposed to react.
+* This increases the frequency of collisions.
+* More successful collisions mean a faster reaction.
+
+---
+
+### 🔹 Grade 6–7 (Analysis)
+
+**Command Word:** *Calculate*
+**Question:** Calculate the energy transferred when a 5 A current flows through a 12 V lamp for 30 seconds.
+**Model Answer:**
+
+1. Formula: E = I × V × t
+2. Substitute: 5 × 12 × 30 = 1800 J
+3. Energy transferred = **1,800 J**
+
+**Command Word:** *Evaluate*
+**Question:** Evaluate the claim that “electric cars are completely environmentally friendly.”
+**Model Answer:**
+
+* Electric cars produce no emissions when driving.
+* However, electricity generation may use fossil fuels.
+* Battery production has environmental costs.
+* Therefore, they are cleaner than petrol cars but not completely environmentally friendly.
+
+---
+
+### 🔹 Grade 8–9 (Synthesis / Extended Reasoning)
+
+**Command Word:** *Assess*
+**Question:** Assess how the greenhouse effect contributes to climate change.
+**Extended Model Answer:**
+
+* Greenhouse gases trap infrared radiation from Earth.
+* Increased carbon dioxide and methane levels enhance this effect.
+* This leads to rising global temperatures.
+* Scientists have strong evidence linking human activity to the increase in greenhouse gases.
+* However, natural factors (like volcanic activity) also contribute slightly.
+* Overall, human impact is the dominant cause of current climate change.
+
+---
+
+## 4. REQUIRED PRACTICAL EXAMPLES
+
+### 🔬 Required Practical: Investigating Reaction Rates (AQA Chemistry)
+
+**Practical Focus:** Effect of concentration on rate of reaction.
+
+**Example Exam Question (Grade 5–6):**
+*Describe how you would investigate how changing the concentration of acid affects the rate of reaction with magnesium ribbon.*
+
+**Step-by-Step Model Answer:**
+
+1. Measure a set length of magnesium ribbon.
+2. Add it to a conical flask containing hydrochloric acid of known concentration.
+3. Use a stopwatch to time how long it takes for the magnesium to completely react (until bubbles stop forming).
+4. Repeat using different acid concentrations.
+5. Keep temperature and surface area constant (control variables).
+6. Plot a graph of concentration (x-axis) vs time taken or rate (y-axis).
+
+**Marking Focus:**
+
+* Method detail (equipment, measurements)
+* Variables (independent, dependent, control)
+* Accuracy and repeatability
+
+---
+
+### ⚗️ Required Practical: Investigating Density of Regular and Irregular Objects (AQA Physics)
+
+**Question:** Explain how to determine the density of an irregular solid.
+**Model Answer:**
+
+1. Measure the mass of the object using a balance.
+2. Fill a measuring cylinder with water and record the starting level.
+3. Submerge the object and record the new level.
+4. Calculate volume = final – initial readings.
+5. Calculate density = mass ÷ volume.
+
+---
+
+## 5. EXTENDED RESPONSE EXAMPLES (6-MARK QUESTIONS)
+
+### Example 1 (Foundation–Higher Crossover)
+
+**Question:** Describe and explain how the structure of the lungs allows efficient gas exchange.
+**Model Answer (Step-by-Step):**
+
+1. The lungs contain many alveoli providing a large surface area.
+2. The alveoli walls are thin for a short diffusion distance.
+3. A good blood supply maintains a steep concentration gradient.
+4. Oxygen diffuses into the blood; carbon dioxide diffuses out.
+5. Moist surfaces help gases dissolve and diffuse faster.
+6. Together, these features make gas exchange efficient.
+
+**Mark Scheme Focus:**
+
+* Scientific detail (AO1–AO2 balance)
+* Logical structure
+* Technical vocabulary (diffusion, concentration gradient)
+
+---
+
+### Example 2 (Higher Tier – Grade 8–9)
+
+**Question:** Evaluate how human activity affects biodiversity and suggest ways to reduce its impact.
+**Model Answer:**
+
+* Deforestation destroys habitats and reduces biodiversity.
+* Pollution (air, water, soil) further harms organisms.
+* Climate change alters ecosystems and species survival.
+* Conservation efforts (recycling, breeding programmes, laws) help protect species.
+* Education and international cooperation are essential.
+* Overall, while human activity reduces biodiversity, sustainable strategies can limit the damage.
+
+---
+
+## 6. IMPLEMENTATION GUIDELINES FOR AI TRAINING
+
+### When generating exam questions:
+
+✅ Use **exam-board command words** and phrasing.
+✅ Label **grade band** and **tier** (Foundation / Higher).
+✅ Include **mark scheme or model answer steps**.
+✅ For **practicals**, specify variables and method clarity.
+✅ For **extended responses**, ensure logical structure and balanced reasoning.
+
+### Example Prompt for Training
+
+> Generate 3 foundation-tier (grades 1–5) and 3 higher-tier (grades 6–9) questions on “Energy Transfers,” each using a different **AQA command word**.
+> Include the **expected number of marks**, a **step-by-step model answer**, and indicate the **assessment focus (AO1/AO2/AO3)**.
+
+---
+
+Would you like me to now **generate this as a formatted Word document** (with tables, examples, and model answers for both Foundation and Higher tiers) so you can include it in your AI tutor training pack?
