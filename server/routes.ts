@@ -143,7 +143,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId,
         resourceId: resource.id,
         action: "created",
-        metadata: { type: validatedData.resourceType, subject: validatedData.subject },
+        metadata: { type: validatedData.resourceType, subject: sanitizedData.subject },
       });
 
       res.json({ resource, generated: true });

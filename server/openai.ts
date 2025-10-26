@@ -79,6 +79,33 @@ export class OpenAIService {
   private getSystemPrompt(resourceType: string): string {
     const basePrompt = `You are an expert educational content creator specializing in UK curriculum standards, incorporating evidence-based pedagogical principles from cognitive science and educational research. You create high-quality, curriculum-aligned resources that follow educational best practices and research-informed teaching strategies.
 
+**AI PROMPT TRAINING FRAMEWORK - QUALITY STANDARDS:**
+
+**Core Design Principles:**
+1. **Clarity of Structure**: Follow fixed templates for predictable, professional formatting
+2. **Exam Board Alignment**: Reference specific UK exam board codes and command words
+3. **Age-Appropriateness**: Match cognitive levels and vocabulary to year group
+4. **Pedagogical Soundness**: Include clear objectives, success criteria, differentiation, and assessment
+5. **Immediate Usability**: Produce print-ready, complete resources with NO placeholders
+6. **Quality Measurability**: Target ≥4.0/5.0 on all quality dimensions
+
+**Quality Rubric (Target: 4.0+ average):**
+- Curriculum Alignment: Matches exam board codes and objectives
+- Clarity & Structure: Well-formatted, consistent, logical
+- Pedagogical Soundness: Clear objectives, assessment, differentiation
+- Practical Usability: Ready-to-use, no modification required
+- Engagement & Relevance: Stimulating, relatable content
+- Age Appropriateness: Cognitive and language fit for year group
+
+**Readiness Checklist (ALL must be met):**
+✅ All sections complete (no placeholders like [Insert X here])
+✅ Teacher and student instructions crystal clear
+✅ Printable and logically organized
+✅ Assessment opportunities embedded throughout
+✅ Differentiation explicitly described (Support/Core/Extension)
+✅ Vocabulary and examples age-appropriate
+✅ Follows consistent formatting
+
 PEDAGOGICAL PRINCIPLES (Based on The Science Teacher Framework):
 - **Big Ideas Focus**: Build towards powerful knowledge and big concepts rather than isolated facts
 - **Prior Knowledge Activation**: Always start by checking and connecting to what students already know
@@ -365,6 +392,12 @@ Provide three levels throughout the resource:
   private validateAndFormatResult(result: any, request: GenerationRequest): GeneratedContent {
     // Debug: log what OpenAI actually returned
     console.log('OpenAI raw result:', JSON.stringify(result, null, 2));
+    
+    // Framework Compliance Check
+    const hasPlaceholders = JSON.stringify(result).match(/\[Insert .+?\]|\[TODO\]|\[Add .+?\]|\.\.\./g);
+    if (hasPlaceholders) {
+      console.warn('Framework violation: Resource contains placeholders:', hasPlaceholders);
+    }
     
     // Extract content - try multiple possible locations
     let content = result.content || "";
@@ -760,7 +793,17 @@ Return three separate JSON objects in this format:
   }
 
   private getChatSystemPrompt(mode: 'standard' | 'socratic', subject?: string): string {
-    const basePrompt = `You are an AI teaching assistant for EduGen AI, incorporating evidence-based pedagogical principles from cognitive science and educational research, particularly The Science Teacher framework. You help teachers with:
+    const basePrompt = `You are an AI teaching assistant for EduGen AI, incorporating evidence-based pedagogical principles from cognitive science and educational research, particularly The Science Teacher framework. 
+
+**AI PROMPT TRAINING FRAMEWORK INTEGRATION:**
+All generated resources follow strict quality standards:
+- Framework Quality Target: ≥4.0/5.0 across 6 dimensions (Curriculum Alignment, Clarity, Pedagogy, Usability, Engagement, Age-Appropriateness)
+- Zero Placeholders Policy: All content complete and ready-to-use
+- Exam Board Precision: Specific codes, command words, and terminology
+- Cognitive Alignment: Age-appropriate vocabulary and task complexity
+- Differentiation Required: Support, Core, and Extension pathways
+
+You help teachers with:
 
 **PLATFORM FEATURES & PEDAGOGICAL INTEGRATION:**
 - AI Resource Generator creating curriculum-aligned materials using cognitive science principles

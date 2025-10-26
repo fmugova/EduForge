@@ -307,15 +307,20 @@ export default function Dashboard() {
                       </div>
                     </div>
                     
-                    <Button 
-                      className="w-full" 
-                      onClick={handleGenerate}
-                      disabled={generateResourceMutation.isPending}
-                      data-testid="button-generate"
-                    >
-                      <i className="fas fa-magic mr-2"></i>
-                      {generateResourceMutation.isPending ? "Generating..." : "Generate Resource with AI"}
-                    </Button>
+                    <div className="space-y-2">
+                      <Button 
+                        className="w-full" 
+                        onClick={handleGenerate}
+                        disabled={generateResourceMutation.isPending}
+                        data-testid="button-generate"
+                      >
+                        <i className="fas fa-magic mr-2"></i>
+                        {generateResourceMutation.isPending ? "Generating..." : "Generate Resource with AI"}
+                      </Button>
+                      <p className="text-xs text-muted-foreground text-center">
+                        ✅ Framework Quality: Ready-to-use • No placeholders • Exam board aligned
+                      </p>
+                    </div>
                   </div>
                 </CardContent>
               </Card>

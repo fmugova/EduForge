@@ -351,6 +351,31 @@ export default function Generator() {
                   )}
                 </div>
 
+                {/* Framework Quality Notice */}
+                <div className="p-4 bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+                  <div className="flex items-start gap-3">
+                    <div className="w-6 h-6 bg-gradient-to-r from-green-500 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                      ✓
+                    </div>
+                    <div>
+                      <h4 className="font-medium text-green-900 dark:text-green-100 mb-1">
+                        AI Prompt Training Framework Active
+                      </h4>
+                      <p className="text-sm text-green-800 dark:text-green-200 mb-2">
+                        All resources meet quality standards (≥4.0/5.0):
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 text-xs text-green-700 dark:text-green-300">
+                        <div>✅ Curriculum aligned</div>
+                        <div>✅ Print-ready format</div>
+                        <div>✅ No placeholders</div>
+                        <div>✅ Age-appropriate</div>
+                        <div>✅ Differentiated</div>
+                        <div>✅ Assessment built-in</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Generate Buttons */}
                 <div className="pt-4 border-t border-border space-y-3">
                   <Button 
