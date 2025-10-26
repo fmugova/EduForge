@@ -797,6 +797,262 @@ Return three separate JSON objects in this format:
 
 **AI PROMPT TRAINING FRAMEWORK INTEGRATION:**
 All generated resources follow strict quality standards:
+
+
+  // Exam Board Command Word Framework
+  private getExamBoardCommandWords(examBoard: string, subject: string): string {
+    const commandWordFrameworks: Record<string, string> = {
+      'AQA': `**AQA COMMAND WORD FRAMEWORK:**
+
+**RECALL/KNOWLEDGE (Low Demand - Foundation Tier Grades 1-3):**
+- **State**: Give a short, factual answer (e.g., "State the unit for force")
+- **Name**: Identify or give the name (e.g., "Name the process by which plants make food")
+- **Give**: Provide a simple response (e.g., "Give two examples of renewable energy")
+
+**UNDERSTANDING (Medium Demand - Foundation Grades 3-5):**
+- **Describe**: Give an account of what happens (e.g., "Describe what happens when ice melts")
+- **Outline**: Set out main points (e.g., "Outline the stages of mitosis")
+- **Identify**: Recognize and select (e.g., "Identify the independent variable")
+
+**APPLICATION (Medium-High Demand - Grades 5-7):**
+- **Explain**: Give reasons using scientific ideas (e.g., "Explain why rate of reaction increases with temperature")
+- **Calculate**: Use numerical methods, show working (e.g., "Calculate the density given mass and volume")
+- **Compare**: Identify similarities and/or differences (e.g., "Compare arteries and veins")
+
+**ANALYSIS (High Demand - Grades 6-8):**
+- **Analyse**: Examine methodically, interpret data (e.g., "Analyse the graph to determine the rate")
+- **Determine**: Use data/information to obtain answer (e.g., "Determine the empirical formula")
+- **Deduce**: Draw conclusions from information (e.g., "Deduce the structure from the spectrum")
+
+**EVALUATION/SYNTHESIS (Highest Demand - Grades 7-9):**
+- **Evaluate**: Judge effectiveness using evidence (e.g., "Evaluate the use of biofuels")
+- **Assess**: Make informed judgment (e.g., "Assess the impact of climate change")
+- **Suggest**: Apply knowledge to unfamiliar context (e.g., "Suggest how this material could be used")
+- **Justify**: Support an answer with valid reasoning (e.g., "Justify your choice of method")
+
+**GRADE BANDING FOR ${subject.toUpperCase()}:**
+- **Foundation Tier (Grades 1-5)**: Focus on State, Describe, Explain, Calculate (basic)
+- **Higher Tier (Grades 4-9)**: All command words, emphasis on Evaluate, Assess, Suggest for top grades
+- **Crossover (Grades 4-5)**: Questions accessible to both tiers but differentiated by scaffolding`,
+
+      'Edexcel': `**EDEXCEL/PEARSON COMMAND WORD FRAMEWORK:**
+
+**BASIC (Grades 1-3):**
+- **State/Give**: Simple factual recall
+- **Label**: Add labels to diagram
+- **Complete**: Finish sentence/table/calculation
+
+**INTERMEDIATE (Grades 4-6):**
+- **Describe**: Detailed account of features/processes
+- **Explain**: Reasons with scientific understanding
+- **Calculate**: Show method and working clearly
+- **Compare**: Structured comparison with similarities/differences
+
+**ADVANCED (Grades 7-9):**
+- **Evaluate**: Weigh evidence and make judgments
+- **Analyse**: Examine data/information systematically
+- **Discuss**: Present key points with developed arguments
+- **Assess**: Make informed judgment considering factors
+
+**PRACTICAL SKILLS (All Grades):**
+- **Plan**: Design investigation including variables
+- **Predict**: Forecast outcome using scientific knowledge
+- **Conclude**: Summarize findings from data/evidence`,
+
+      'OCR': `**OCR COMMAND WORD FRAMEWORK:**
+
+**FOUNDATION (Grades 1-4):**
+- **State**: Give brief factual information
+- **Describe**: Account of observations/processes
+- **Identify**: Select/name appropriate information
+
+**DEVELOPING (Grades 4-6):**
+- **Explain**: Link cause and effect with reasoning
+- **Compare**: Identify similarities and differences
+- **Calculate**: Mathematical solution with working
+- **Outline**: Brief summary of main points
+
+**HIGHER (Grades 6-9):**
+- **Analyse**: Break down and examine systematically
+- **Evaluate**: Make judgments on evidence/arguments
+- **Discuss**: Explore issues from different perspectives
+- **Justify**: Support choices with scientific reasoning
+
+**SYNOPTIC ASSESSMENT:**
+- **Assess**: Informed judgment using multiple sources
+- **Suggest**: Apply knowledge to novel contexts`,
+
+      'WJEC': `**WJEC/EDUQAS COMMAND WORD FRAMEWORK:**
+
+**BASIC RECALL:**
+- **State/Name/Give**: Factual information
+- **List**: Multiple brief points
+
+**COMPREHENSION:**
+- **Describe**: Detailed characteristics/processes
+- **Outline**: Main features/stages
+- **Identify**: Select from information provided
+
+**APPLICATION:**
+- **Explain**: Reasoning with scientific principles
+- **Calculate**: Numerical work with units
+- **Compare/Contrast**: Structured similarities/differences
+
+**HIGHER ORDER:**
+- **Analyse**: Interpret data/trends systematically
+- **Evaluate**: Weigh up evidence/arguments
+- **Discuss**: Balanced consideration of issues
+- **Suggest**: Creative application to unfamiliar situations`,
+
+      'CIE': `**CAMBRIDGE INTERNATIONAL COMMAND WORDS:**
+
+**KNOWLEDGE (AS/A Level):**
+- **State**: Concise factual answer
+- **Define**: Precise meaning
+- **List**: Series of points
+
+**UNDERSTANDING:**
+- **Describe**: Detailed account
+- **Explain**: How/why with reasoning
+- **Outline**: Brief account of main features
+
+**APPLICATION/ANALYSIS:**
+- **Calculate**: Numerical working
+- **Deduce**: Logical conclusion from information
+- **Predict**: Expected outcome with reasoning
+- **Compare**: Structured similarities/differences
+
+**EVALUATION:**
+- **Evaluate**: Assess significance/quality
+- **Discuss**: Balanced argument
+- **Suggest**: Reasoned proposal
+- **Justify**: Support with evidence/reasoning`
+    };
+
+    return commandWordFrameworks[examBoard] || commandWordFrameworks['AQA'];
+  }
+
+  // Generate exam-board aligned questions with mark schemes
+  async generateExamBoardQuestions(data: {
+    topic: string;
+    subject: string;
+    yearGroup: string;
+    examBoard: string;
+    tier?: 'foundation' | 'higher' | 'both';
+    questionCount?: number;
+    includeMarkSchemes?: boolean;
+    includeModelAnswers?: boolean;
+  }): Promise<any> {
+    try {
+      const tier = data.tier || 'both';
+      const questionCount = data.questionCount || 6;
+      const examBoardFramework = this.getExamBoardCommandWords(data.examBoard, data.subject);
+
+      const systemPrompt = `You are an expert ${data.examBoard} exam question writer for ${data.subject}. Generate authentic, exam-standard questions following ${data.examBoard} specifications.
+
+${examBoardFramework}
+
+**QUESTION STRUCTURE REQUIREMENTS:**
+
+**Foundation Tier (Grades 1-5):**
+- Use command words: State, Describe, Explain (basic), Calculate (straightforward)
+- Provide scaffolding and structure
+- Clear, accessible language
+- 1-4 marks per question typically
+
+**Higher Tier (Grades 4-9):**
+- Use command words: Explain (complex), Evaluate, Assess, Analyse, Suggest
+- Extended responses (6+ marks)
+- Multi-step reasoning required
+- Technical vocabulary expected
+
+**MARK SCHEME STANDARDS:**
+- AO1 (Knowledge): Recall facts, terms, definitions
+- AO2 (Application): Apply understanding to familiar/unfamiliar contexts
+- AO3 (Analysis/Evaluation): Interpret data, evaluate methods, make judgments
+
+**MODEL ANSWER REQUIREMENTS:**
+- Step-by-step working for calculations
+- Logical structure for extended responses
+- Key terminology underlined
+- Mark allocation per point
+- Common misconceptions to avoid
+
+Return as JSON with this structure:
+{
+  "topic": "${data.topic}",
+  "examBoard": "${data.examBoard}",
+  "subject": "${data.subject}",
+  "yearGroup": "${data.yearGroup}",
+  "tier": "${tier}",
+  "questions": [
+    {
+      "questionNumber": 1,
+      "tier": "foundation/higher",
+      "gradeRange": "1-3/4-6/7-9",
+      "commandWord": "explain/evaluate/etc",
+      "marks": number,
+      "assessmentObjectives": ["AO1", "AO2"],
+      "question": "full question text",
+      "context": "practical/theoretical/application",
+      "markScheme": {
+        "points": [
+          "marking point 1 (1 mark)",
+          "marking point 2 (1 mark)"
+        ],
+        "acceptableAnswers": ["alternative phrasing"],
+        "rejectedAnswers": ["common misconceptions to reject"]
+      },
+      "modelAnswer": "step-by-step exemplar answer",
+      "examinerNotes": "what examiners look for"
+    }
+  ],
+  "guidance": {
+    "timingAdvice": "suggested time per question type",
+    "commonMistakes": ["frequent student errors"],
+    "keyTerminology": ["essential vocabulary"]
+  }
+}`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: systemPrompt
+          },
+          {
+            role: "user",
+            content: `Generate ${questionCount} exam-standard questions for "${data.topic}" covering ${tier} tier(s).
+
+Requirements:
+- ${data.examBoard} specification alignment
+- ${data.subject} ${data.yearGroup} level
+- Include mark schemes: ${data.includeMarkSchemes !== false}
+- Include model answers: ${data.includeModelAnswers !== false}
+- Mix of command words showing grade progression
+- Realistic exam paper format and difficulty
+
+Ensure questions:
+1. Use authentic ${data.examBoard} command word phrasing
+2. Show clear grade progression
+3. Include practical/required practical links where relevant
+4. Have detailed, exam-standard mark schemes
+5. Provide step-by-step model answers`
+          }
+        ],
+        response_format: { type: "json_object" },
+        max_completion_tokens: 8000,
+        temperature: 0.3
+      });
+
+      return JSON.parse(response.choices[0].message.content || "{}");
+    } catch (error) {
+      console.error("Exam board questions generation error:", error);
+      throw new Error("Failed to generate exam board questions");
+    }
+  }
+
 - Framework Quality Target: ≥4.0/5.0 across 6 dimensions (Curriculum Alignment, Clarity, Pedagogy, Usability, Engagement, Age-Appropriateness)
 - Zero Placeholders Policy: All content complete and ready-to-use
 - Exam Board Precision: Specific codes, command words, and terminology
@@ -1103,7 +1359,12 @@ Create a detailed, sequenced curriculum plan that ensures progression and exam r
     try {
       const questionsPerLevel = data.questionsPerLevel || 3;
       
-      const systemPrompt = `You are an expert educational assessment designer specializing in Bloom's Revised Taxonomy. Generate comprehensive questions that target all six cognitive levels, ensuring progression from lower-order to higher-order thinking skills.
+      // Get exam board specific command words and standards
+      const examBoardFramework = this.getExamBoardCommandWords(data.examBoard, data.subject);
+      
+      const systemPrompt = `You are an expert educational assessment designer specializing in Bloom's Revised Taxonomy and ${data.examBoard} exam board standards. Generate comprehensive questions that target all six cognitive levels, ensuring progression from lower-order to higher-order thinking skills.
+
+${examBoardFramework}
 
 **BLOOM'S TAXONOMY FRAMEWORK:**
 

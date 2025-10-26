@@ -8,16 +8,16 @@ import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { insertResourceSchema, insertGenerationHistorySchema, insertAnalyticsSchema } from "@shared/schema";
 import { z } from "zod";
-import { 
-  sanitizeResourceTitle, 
-  sanitizeResourceDescription, 
+import {
+  sanitizeResourceTitle,
+  sanitizeResourceDescription,
   sanitizeEducationalContent,
   sanitizeTopic,
   sanitizeSubject,
   sanitizeChatInput,
   sanitizeLearningObjectives,
   sanitizeMetadata,
-  sanitizeTextInput // Assuming sanitizeTextInput is available for general text sanitization
+  sanitizeGeneratedContent // Renamed from sanitizeTextInput
 } from "./utils/sanitization";
 
 const generateResourceSchema = z.object({
@@ -95,7 +95,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...validatedData,
         subject: sanitizeSubject(validatedData.subject),
         topic: sanitizeTopic(validatedData.topic),
-        additionalRequirements: validatedData.additionalRequirements ? 
+        additionalRequirements: validatedData.additionalRequirements ?
           sanitizeEducationalContent(validatedData.additionalRequirements) : undefined
       };
 
@@ -214,8 +214,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await storage.createGenerationHistory({
           resourceId: savedResource.id,
           prompt: `Generate ${level} level differentiated version of: ${originalResource.title}`,
-          parameters: { 
-            originalResourceId: resourceId, 
+          parameters: {
+            originalResourceId: resourceId,
             differentiationLevel: level
           },
           generationTime: generationTime / 3, // Split time across three generations
@@ -227,8 +227,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userId,
           resourceId: savedResource.id,
           action: "created",
-          metadata: { 
-            type: originalResource.type, 
+          metadata: {
+            type: originalResource.type,
             subject: originalResource.subject,
             differentiationLevel: level,
             generatedFrom: "differentiation"
@@ -295,8 +295,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.createGenerationHistory({
         resourceId: savedLessonPlan.id,
         prompt: `Generate lesson plan from presentation: ${presentation.title}`,
-        parameters: { 
-          presentationId, 
+        parameters: {
+          presentationId,
           examBoardSpecs,
           sourceType: 'presentation'
         },
@@ -309,8 +309,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId,
         resourceId: savedLessonPlan.id,
         action: "created",
-        metadata: { 
-          type: "lesson_plan", 
+        metadata: {
+          type: "lesson_plan",
           subject: presentation.subject,
           generatedFrom: "presentation"
         },
@@ -603,7 +603,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user?.claims?.sub;
 
       // Get curriculum plan and units
-      const curriculumPlan = await storage.getCurriculumPlans(userId).then(plans => 
+      const curriculumPlan = await storage.getCurriculumPlans(userId).then(plans =>
         plans.find(p => p.id === id)
       );
 
@@ -668,7 +668,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         topic,
         learningObjectives: [
           "Demonstrate knowledge recall and recognition",
-          "Show comprehension and understanding", 
+          "Show comprehension and understanding",
           "Apply knowledge to new situations",
           "Analyze relationships and patterns",
           "Evaluate and make judgments",
@@ -714,15 +714,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { question, mode = 'standard', subject, currentPage, recentActivity } = req.body;
 
       // Sanitize inputs
-      const sanitizedQuestion = sanitizeTextInput(question, 1000);
-      let sanitizedContext = req.body.context ? sanitizeTextInput(req.body.context, 5000) : undefined;
+      const sanitizedQuestion = sanitizeGeneratedContent(question, 1000); // Use sanitizeGeneratedContent
+      let sanitizedContext = req.body.context ? sanitizeGeneratedContent(req.body.context, 5000) : undefined; // Use sanitizeGeneratedContent
 
       // Enhance context with user's current activity
       if (currentPage || recentActivity) {
         const activityContext = [];
         if (currentPage) activityContext.push(`User is currently on: ${currentPage}`);
         if (recentActivity) activityContext.push(`Recent activity: ${recentActivity}`);
-        sanitizedContext = sanitizedContext 
+        sanitizedContext = sanitizedContext
           ? `${sanitizedContext}\n\n${activityContext.join('\n')}`
           : activityContext.join('\n');
       }
@@ -763,9 +763,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const validationResult = riskAssessmentSchema.safeParse(req.body);
       if (!validationResult.success) {
-        return res.status(400).json({ 
+        return res.status(400).json({
           error: "Invalid request data",
-          details: validationResult.error.errors 
+          details: validationResult.error.errors
         });
       }
 
@@ -839,13 +839,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.createGenerationHistory({
         resourceId: savedRiskAssessment.id,
         prompt: `Generate risk assessment for ${practicalName}`,
-        parameters: { 
-          practicalName, 
-          subject, 
-          yearGroup: yearGroup as any, 
-          equipmentList, 
-          procedures, 
-          environmentType 
+        parameters: {
+          practicalName,
+          subject,
+          yearGroup: yearGroup as any,
+          equipmentList,
+          procedures,
+          environmentType
         },
         generationTime,
         userId,
@@ -856,8 +856,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId,
         resourceId: savedRiskAssessment.id,
         action: "created",
-        metadata: { 
-          type: "risk_assessment", 
+        metadata: {
+          type: "risk_assessment",
           subject,
           practicalName,
           environmentType
@@ -894,9 +894,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const validationResult = enhancedLessonSchema.safeParse(req.body);
       if (!validationResult.success) {
-        return res.status(400).json({ 
+        return res.status(400).json({
           error: "Invalid request data",
-          details: validationResult.error.errors 
+          details: validationResult.error.errors
         });
       }
 
@@ -996,15 +996,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.createGenerationHistory({
         resourceId: savedLessonPlan.id,
         prompt: `Generate enhanced lesson plan for ${topic}`,
-        parameters: { 
-          subject, 
-          yearGroup: yearGroup as any, 
-          topic, 
-          duration, 
-          learningObjectives, 
-          priorKnowledge, 
-          differentiation, 
-          lessonType 
+        parameters: {
+          subject,
+          yearGroup: yearGroup as any,
+          topic,
+          duration,
+          learningObjectives,
+          priorKnowledge,
+          differentiation,
+          lessonType
         },
         generationTime,
         userId,
@@ -1015,8 +1015,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId,
         resourceId: savedLessonPlan.id,
         action: "created",
-        metadata: { 
-          type: "enhanced_lesson_plan", 
+        metadata: {
+          type: "enhanced_lesson_plan",
           subject,
           topic,
           duration,
@@ -1065,9 +1065,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const validationResult = plannerEntrySchema.safeParse(req.body);
       if (!validationResult.success) {
-        return res.status(400).json({ 
+        return res.status(400).json({
           error: "Invalid request data",
-          details: validationResult.error.errors 
+          details: validationResult.error.errors
         });
       }
 
@@ -1102,9 +1102,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const validationResult = updateSchema.safeParse(req.body);
       if (!validationResult.success) {
-        return res.status(400).json({ 
+        return res.status(400).json({
           error: "Invalid request data",
-          details: validationResult.error.errors 
+          details: validationResult.error.errors
         });
       }
 
