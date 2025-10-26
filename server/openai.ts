@@ -949,10 +949,9 @@ All generated resources follow strict quality standards:
 - **Foundation Tier (Grades 1-5)**: Focus on State, Describe, Explain, Calculate (basic)
 - **Higher Tier (Grades 4-9)**: All command words, emphasis on Evaluate, Assess, Suggest for top grades
 - **Crossover (Grades 4-5)**: Questions accessible to both tiers but differentiated by scaffolding
-- **A-Level (Grades A* to E)**: Advanced command words with emphasis on Evaluate, Analyse, Discuss, Justify for A*/A grades
-`,
+- **A-Level (Grades A* to E)**: Advanced command words with emphasis on Evaluate, Analyse, Discuss, Justify for A*/A grades`,
 
-      Edexcel: `**EDEXCEL/PEARSON COMMAND WORD FRAMEWORK:**
+      'Edexcel': `**EDEXCEL/PEARSON COMMAND WORD FRAMEWORK:**
 
 **GCSE BASIC (Grades 1-3):**
 - **State/Give**: Simple factual recall
