@@ -83,6 +83,9 @@ export interface IStorage {
   }): Promise<Feedback>;
   getAllFeedback(): Promise<Feedback[]>;
 
+  // Subscription management
+  checkSubscriptionStatus(userId: string): Promise<{ isActive: boolean; daysRemaining: number; status: string }>;
+
   // Health check
   healthCheck(): Promise<{ status: 'healthy' | 'unhealthy'; error?: string }>;
 }
@@ -102,14 +105,28 @@ export class DatabaseStorage implements IStorage {
 
   async upsertUser(userData: UpsertUser): Promise<User> {
     try {
+      // Calculate trial end date (3 months from now) for new users
+      const trialEndsAt = new Date();
+      trialEndsAt.setMonth(trialEndsAt.getMonth() + 3);
+
       const [user] = await db
         .insert(users)
-        .values(userData)
+        .values({
+          ...userData,
+          subscriptionStatus: 'trial',
+          trialEndsAt: trialEndsAt,
+        })
         .onConflictDoUpdate({
           target: users.id,
           set: {
-            ...userData,
+            email: userData.email,
+            firstName: userData.firstName,
+            lastName: userData.lastName,
+            profileImageUrl: userData.profileImageUrl,
+            subject: userData.subject,
+            school: userData.school,
             updatedAt: new Date(),
+            // Don't update subscription fields on existing users
           },
         })
         .returning();
@@ -117,6 +134,9 @@ export class DatabaseStorage implements IStorage {
     } catch (error: any) {
       // Return a mock user object when database is unavailable
       console.warn("Database unavailable, returning mock user data");
+      const trialEndsAt = new Date();
+      trialEndsAt.setMonth(trialEndsAt.getMonth() + 3);
+      
       return {
         id: userData.id || crypto.randomUUID(),
         email: userData.email || '',
@@ -125,10 +145,54 @@ export class DatabaseStorage implements IStorage {
         profileImageUrl: userData.profileImageUrl || null,
         subject: null,
         school: null,
+        subscriptionStatus: 'trial',
+        trialEndsAt: trialEndsAt,
+        subscriptionEndsAt: null,
+        stripeCustomerId: null,
+        stripeSubscriptionId: null,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
     }
+  }
+
+  async checkSubscriptionStatus(userId: string): Promise<{ isActive: boolean; daysRemaining: number; status: string }> {
+    const user = await this.getUser(userId);
+    if (!user) {
+      return { isActive: false, daysRemaining: 0, status: 'expired' };
+    }
+
+    const now = new Date();
+    
+    // Check trial status
+    if (user.subscriptionStatus === 'trial' && user.trialEndsAt) {
+      const daysRemaining = Math.ceil((user.trialEndsAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+      if (daysRemaining > 0) {
+        return { isActive: true, daysRemaining, status: 'trial' };
+      } else {
+        // Trial expired, update status
+        await db.update(users)
+          .set({ subscriptionStatus: 'expired', updatedAt: new Date() })
+          .where(eq(users.id, userId));
+        return { isActive: false, daysRemaining: 0, status: 'expired' };
+      }
+    }
+
+    // Check active subscription
+    if (user.subscriptionStatus === 'active' && user.subscriptionEndsAt) {
+      const daysRemaining = Math.ceil((user.subscriptionEndsAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+      if (daysRemaining > 0) {
+        return { isActive: true, daysRemaining, status: 'active' };
+      } else {
+        // Subscription expired
+        await db.update(users)
+          .set({ subscriptionStatus: 'expired', updatedAt: new Date() })
+          .where(eq(users.id, userId));
+        return { isActive: false, daysRemaining: 0, status: 'expired' };
+      }
+    }
+
+    return { isActive: false, daysRemaining: 0, status: user.subscriptionStatus || 'expired' };
   }
 
   // Resource operations

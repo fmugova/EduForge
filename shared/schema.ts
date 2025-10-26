@@ -46,6 +46,11 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   subject: varchar("subject"),
   school: varchar("school"),
+  subscriptionStatus: varchar("subscription_status").default("trial"), // trial, active, expired, cancelled
+  trialEndsAt: timestamp("trial_ends_at"),
+  subscriptionEndsAt: timestamp("subscription_ends_at"),
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

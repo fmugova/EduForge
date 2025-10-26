@@ -122,12 +122,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = (req.user as any).claims.sub;
       const user = await storage.getUser(userId);
-      res.json(user);
+      const subscriptionStatus = await storage.checkSubscriptionStatus(userId);
+      res.json({ ...user, subscription: subscriptionStatus });
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
     }
   });
+
+  // Subscription status endpoint
+  app.get('/api/subscription/status', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any).claims.sub;
+      const status = await storage.checkSubscriptionStatus(userId);
+      res.json(status);
+    } catch (error) {
+      console.error("Error checking subscription:", error);
+      res.status(500).json({ error: "Failed to check subscription status" });
+    }
+  });
+
+  // Middleware to check subscription on resource operations
+  const requireActiveSubscription = async (req: any, res: any, next: any) => {
+    try {
+      const userId = (req.user as any).claims.sub;
+      const status = await storage.checkSubscriptionStatus(userId);
+      
+      if (!status.isActive) {
+        return res.status(403).json({ 
+          error: "Subscription required", 
+          message: "Your trial has ended. Please subscribe to continue using EduGen AI.",
+          subscriptionRequired: true
+        });
+      }
+      
+      next();
+    } catch (error) {
+      console.error("Subscription check error:", error);
+      res.status(500).json({ error: "Failed to verify subscription" });
+    }
+  };
 
   // Object storage routes for file serving
   app.get("/objects/:objectPath(*)", isAuthenticated, async (req, res) => {
@@ -166,7 +200,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // AI resource generation endpoint
-  app.post("/api/generate", isAuthenticated, async (req: any, res) => {
+  app.post("/api/generate", isAuthenticated, requireActiveSubscription, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const validatedData = generateResourceSchema.parse(req.body);

@@ -43,10 +43,20 @@ export default function Landing() {
               Create Curriculum-Aligned Resources in Seconds
             </h2>
             
-            <p className="text-xl text-muted-foreground mb-8 leading-relaxed">
+            <p className="text-xl text-muted-foreground mb-4 leading-relaxed">
               Transform your teaching with AI-powered resource generation. Create presentations, worksheets, 
               quizzes, and assessments aligned with UK exam board specifications instantly.
             </p>
+
+            <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 mb-8 inline-block">
+              <p className="text-lg font-semibold text-primary mb-1">
+                <i className="fas fa-gift mr-2"></i>
+                3 Months Free Trial - Then Just £5/month
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Full access to all features. No credit card required for trial.
+              </p>
+            </div>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button 
@@ -223,8 +233,11 @@ export default function Landing() {
           <h3 className="text-3xl font-bold text-foreground mb-4">
             Ready to Transform Your Teaching?
           </h3>
-          <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
+          <p className="text-lg text-muted-foreground mb-4 max-w-2xl mx-auto">
             Join thousands of teachers who are saving time and creating better resources with EduGen AI.
+          </p>
+          <p className="text-2xl font-semibold text-primary mb-8">
+            Start with 3 Months Free, Then Just £5/month
           </p>
           <Button 
             size="lg" 

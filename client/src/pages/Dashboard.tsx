@@ -18,6 +18,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import type { UploadResult } from "@uppy/core";
+import { SubscriptionBanner } from "@/components/SubscriptionBanner";
 
 export default function Dashboard() {
   const { toast } = useToast();
@@ -63,7 +64,7 @@ export default function Dashboard() {
       queryClient.invalidateQueries({ queryKey: ["/api/resources"] });
       queryClient.invalidateQueries({ queryKey: ["/api/analytics"] });
       setShowGenerationModal(false);
-      
+
       // Track recent activity for AI context
       localStorage.setItem('recentActivity', `Generated ${data.resource.type} for ${data.resource.subject} - ${data.resource.topic}`);
     },
@@ -73,7 +74,7 @@ export default function Dashboard() {
       const suggestions = errorMessage.includes('API') 
         ? "Check your internet connection and try again." 
         : "Try simplifying your request or contact support if the issue persists.";
-      
+
       toast({
         title: "Generation Failed",
         description: `${errorMessage}\n\n${suggestions}`,
@@ -92,7 +93,7 @@ export default function Dashboard() {
       });
       return;
     }
-    
+
     setShowGenerationModal(true);
     generateResourceMutation.mutate(generationForm);
   };
@@ -135,11 +136,12 @@ export default function Dashboard() {
   return (
     <div className="flex h-screen overflow-hidden bg-background" data-testid="dashboard-page">
       <Sidebar />
-      
+
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />
-        
+
         <main className="flex-1 overflow-auto p-6">
+          <SubscriptionBanner />
           {/* Quick Actions Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <QuickActionCard
@@ -269,7 +271,7 @@ export default function Dashboard() {
                         </Select>
                       </div>
                     </div>
-                    
+
                     <div>
                       <Label htmlFor="topic">Topic / Learning Objective</Label>
                       <Textarea 
@@ -281,7 +283,7 @@ export default function Dashboard() {
                         onChange={(e) => setGenerationForm(prev => ({ ...prev, topic: e.target.value }))}
                       />
                     </div>
-                    
+
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center space-x-2">
                         <Checkbox 
@@ -306,7 +308,7 @@ export default function Dashboard() {
                         <Label htmlFor="differentiation" className="text-sm">Add differentiation</Label>
                       </div>
                     </div>
-                    
+
                     <div className="space-y-2">
                       <Button 
                         className="w-full" 
@@ -325,7 +327,7 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
             </div>
-            
+
             {/* Upload & Modify Section */}
             <Card data-testid="upload-modify-card">
               <CardHeader>
@@ -348,7 +350,7 @@ export default function Dashboard() {
                       </div>
                     </div>
                   </ObjectUploader>
-                  
+
                   <Button 
                     className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90" 
                     variant="secondary"
@@ -361,7 +363,7 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           </div>
-          
+
           {/* Recent Resources & Analytics */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <RecentResources />
