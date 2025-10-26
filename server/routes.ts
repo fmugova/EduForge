@@ -6,6 +6,7 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { openaiService } from "./openai";
 import { simpleExportService } from "./simpleExport";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { createCheckoutSession, createBillingPortalSession, handleWebhook } from "./stripe";
 import { ObjectPermission } from "./objectAcl";
 import { insertResourceSchema, insertGenerationHistorySchema, insertAnalyticsSchema } from "@shared/schema";
 import { z } from "zod";
@@ -114,6 +115,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Stripe webhook - must be before body parsing middleware
+  app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+    const signature = req.headers['stripe-signature'];
+    
+    if (!signature) {
+      return res.status(400).send('Missing stripe-signature header');
+    }
+
+    try {
+      await handleWebhook(req.body, signature as string);
+      res.json({ received: true });
+    } catch (error: any) {
+      console.error('Webhook error:', error);
+      res.status(400).send(`Webhook Error: ${error.message}`);
+    }
+  });
+
   // Auth middleware
   await setupAuth(app);
 
@@ -139,6 +157,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error checking subscription:", error);
       res.status(500).json({ error: "Failed to check subscription status" });
+    }
+  });
+
+  // Create Stripe checkout session
+  app.post('/api/subscription/create-checkout', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any).claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const session = await createCheckoutSession(
+        userId, 
+        user.email || '', 
+        user.stripeCustomerId || undefined
+      );
+      
+      res.json({ url: session.url });
+    } catch (error: any) {
+      console.error("Error creating checkout session:", error);
+      res.status(500).json({ error: error.message || "Failed to create checkout session" });
+    }
+  });
+
+  // Create Stripe billing portal session
+  app.post('/api/subscription/billing-portal', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any).claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.stripeCustomerId) {
+        return res.status(400).json({ error: "No subscription found" });
+      }
+
+      const session = await createBillingPortalSession(user.stripeCustomerId);
+      res.json({ url: session.url });
+    } catch (error: any) {
+      console.error("Error creating portal session:", error);
+      res.status(500).json({ error: error.message || "Failed to create billing portal session" });
     }
   });
 

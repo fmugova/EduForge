@@ -1,14 +1,55 @@
 
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export function SubscriptionBanner() {
+  const { toast } = useToast();
   const { data: subscriptionStatus } = useQuery({
     queryKey: ["/api/subscription/status"],
     refetchInterval: 60000, // Check every minute
+  });
+
+  const checkoutMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/subscription/create-checkout");
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to start checkout",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const portalMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/subscription/billing-portal");
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to open billing portal",
+        variant: "destructive",
+      });
+    },
   });
 
   if (!subscriptionStatus) return null;
@@ -30,8 +71,13 @@ export function SubscriptionBanner() {
           <span>
             Your free 3-month trial ends soon. Subscribe for just £5/month to continue creating amazing resources.
           </span>
-          <Button size="sm" className="ml-4">
-            Subscribe Now
+          <Button 
+            size="sm" 
+            className="ml-4"
+            onClick={() => checkoutMutation.mutate()}
+            disabled={checkoutMutation.isPending}
+          >
+            {checkoutMutation.isPending ? 'Loading...' : 'Subscribe Now'}
           </Button>
         </AlertDescription>
       </Alert>
@@ -47,8 +93,14 @@ export function SubscriptionBanner() {
           <span>
             Your trial has ended. Subscribe for just £5/month to continue using EduGen AI.
           </span>
-          <Button size="sm" className="ml-4" variant="destructive">
-            Subscribe Now - £5/month
+          <Button 
+            size="sm" 
+            className="ml-4" 
+            variant="destructive"
+            onClick={() => checkoutMutation.mutate()}
+            disabled={checkoutMutation.isPending}
+          >
+            {checkoutMutation.isPending ? 'Loading...' : 'Subscribe Now - £5/month'}
           </Button>
         </AlertDescription>
       </Alert>

@@ -88,6 +88,15 @@ export interface IStorage {
 
   // Health check
   healthCheck(): Promise<{ status: 'healthy' | 'unhealthy'; error?: string }>;
+
+  // Stripe integration
+  getUserByStripeCustomerId(customerId: string): Promise<User | undefined>;
+  updateUserSubscription(userId: string, updates: {
+    stripeCustomerId?: string;
+    stripeSubscriptionId?: string;
+    subscriptionStatus?: string;
+    subscriptionEndsAt?: Date;
+  }): Promise<User>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -526,6 +535,28 @@ export class DatabaseStorage implements IStorage {
       // In a real application, you might want to return a more specific error or log it differently
       return { status: 'unhealthy', error: error.message };
     }
+  }
+
+  async getUserByStripeCustomerId(customerId: string): Promise<User | undefined> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.stripeCustomerId, customerId));
+    return user;
+  }
+
+  async updateUserSubscription(userId: string, updates: {
+    stripeCustomerId?: string;
+    stripeSubscriptionId?: string;
+    subscriptionStatus?: string;
+    subscriptionEndsAt?: Date;
+  }): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
   }
 }
 

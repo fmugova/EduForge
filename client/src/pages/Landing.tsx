@@ -4,8 +4,11 @@ import { LeadCapture } from "@/components/LeadCapture";
 import { SocialProof } from "@/components/SocialProof";
 import { UrgencySection, LiveActivity, VisitorCount } from "@/components/UrgencyElements";
 import { usePageViewTracking, trackConversionWithAttribution, useABTest, trackAdCampaign } from "@/components/ConversionTracking";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Landing() {
+  const { isAuthenticated } = useAuth();
+  
   // Track page views and ad campaigns for Google Ads optimization
   usePageViewTracking();
   trackAdCampaign();
@@ -19,7 +22,12 @@ export default function Landing() {
       value: 25,
       content_type: 'hero_cta'
     });
-    window.location.href = "/api/login";
+    
+    if (isAuthenticated) {
+      window.location.href = "/dashboard";
+    } else {
+      window.location.href = "/api/login";
+    }
   };
 
   return (
