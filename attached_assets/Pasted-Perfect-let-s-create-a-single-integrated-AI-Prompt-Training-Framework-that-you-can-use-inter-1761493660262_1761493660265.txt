@@ -1,0 +1,280 @@
+Perfect — let’s create a **single integrated “AI Prompt Training Framework”** that you can use internally to train, fine-tune, and standardize your AI-driven teaching resource generator.
+
+The framework below is written in a **professional documentation style** (ready for your development or instructional design team). It includes templates, guidance, rubrics, and embedded examples — all in one structured guide.
+
+---
+
+# 🎓 AI Prompt Training Framework
+
+**For: AI-Driven Teaching Resource Generator**
+**Purpose:** To ensure generated resources are *curriculum-aligned, age-appropriate, classroom-ready,* and *pedagogically sound.*
+
+---
+
+## 1. Framework Overview
+
+### 1.1 Objective
+
+This framework defines how prompts should be structured, what quality standards outputs must meet, and how the AI should interpret curriculum, cognitive, and usability requirements.
+
+### 1.2 Goals
+
+* Ensure **exam board alignment** and **curriculum accuracy**
+* Generate **ready-to-use resources** requiring no teacher modification
+* Maintain **pedagogical quality and differentiation**
+* Produce **consistent, well-structured outputs**
+* Generate **age-appropriate, cognitively suitable** materials
+
+---
+
+## 2. Core Design Principles
+
+| Principle                 | Description                                                                                                    |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Clarity of Structure**  | Each resource type follows a fixed template to ensure predictable and professional formatting.                 |
+| **Exam Board Alignment**  | All outputs reference and align with specific UK exam board (AQA, Edexcel, OCR, etc.) codes and command words. |
+| **Age-Appropriateness**   | Tasks, examples, and vocabulary match cognitive levels for the specified year group.                           |
+| **Pedagogical Soundness** | Each resource includes clear objectives, success criteria, differentiation, and assessment points.             |
+| **Immediate Usability**   | All resources must be print-ready, complete, and free from placeholders or missing information.                |
+| **Quality Measurability** | Outputs must achieve at least 4/5 on the Quality Rubric (see Section 6).                                       |
+
+---
+
+## 3. Output Structure Templates
+
+AI outputs must strictly follow these structural templates depending on resource type.
+
+### 3.1 Lesson Plan Template
+
+```
+Title: [Topic Name]
+Subject: [Subject]
+Exam Board: [Exam Board]
+Year Group: [Year]
+
+1. Learning Objective(s): 
+   - [SMART curriculum-aligned objectives]
+
+2. Success Criteria:
+   - [Clear measurable outcomes using exam board command words]
+
+3. Lesson Phases:
+   - **Do Now / Starter:** [Short recall or warm-up]
+   - **Main Activity:** [Instruction, guided practice, tasks with timings]
+   - **Plenary:** [Assessment of learning or reflection activity]
+
+4. Differentiation:
+   - Support: [Adjustments/scaffolds for lower ability]
+   - Stretch: [Extensions for higher ability]
+
+5. Resources:
+   - [List of printable/visual/digital materials]
+
+6. Assessment Opportunities:
+   - [Formative checks, e.g., questioning, peer assessment]
+
+7. Teacher Notes:
+   - [Common misconceptions, tips for delivery]
+```
+
+---
+
+### 3.2 Quiz / Question Set Template
+
+```
+Topic: [Subject Topic]
+Exam Board: [AQA/Edexcel/OCR/etc.]
+Year Group: [Year]
+
+Question Type: [Multiple Choice / Short Answer / Extended Response]
+
+1. [Question 1]  
+   a. [Option A]  
+   b. [Option B]  
+   c. [Option C]  
+   d. [Option D]
+
+2. [Question 2] ...
+
+Mark Scheme:
+- [Provide correct answers with rationale]
+```
+
+---
+
+### 3.3 “Do Now” Activity Template
+
+```
+Title: [Do Now Activity]
+Duration: 5 minutes
+Purpose: Recall and retrieval practice
+Instructions to Students: [Simple, clear]
+Questions:
+1. [Question]
+2. [Question]
+3. [Question]
+Extension: [Optional higher-order challenge]
+```
+
+---
+
+### 3.4 Differentiated Resource Template
+
+```
+Topic: [Topic]
+Exam Board: [Exam Board]
+Differentiation Level: [Support / Core / Stretch]
+
+Activity Instructions:
+[Clearly describe the task appropriate to the level]
+
+Expected Outcome:
+[Specify what students should produce or demonstrate]
+
+Teacher Note:
+[How this links to lesson objectives and next steps]
+```
+
+---
+
+## 4. Exam Board Alignment Standards
+
+### 4.1 Alignment Requirements
+
+Each prompt must specify:
+
+* **Exam Board** (AQA, Edexcel, OCR, WJEC, etc.)
+* **Specification Code** (e.g., AQA Physics 4.1.2)
+* **Command Words** (describe, explain, evaluate, etc.)
+* **Terminology** (subject-specific key terms per exam board glossary)
+
+### 4.2 Example Alignment Prompt
+
+> “Generate a **Year 10 Chemistry lesson on ‘Bonding and Structure’** aligned to **AQA GCSE Chemistry 4.2.1**, using AQA command words (‘describe’, ‘explain’, ‘compare’). Include terminology consistent with AQA materials.”
+
+---
+
+### 4.3 Example Mapping Table (Extract)
+
+| Topic            | AQA Code | Edexcel Equivalent | OCR Equivalent | Key Concepts                             | Command Words                |
+| ---------------- | -------- | ------------------ | -------------- | ---------------------------------------- | ---------------------------- |
+| Cell Biology     | 4.1      | SB1                | B1             | Cell structure, microscopy, division     | Describe, Explain, Compare   |
+| Energy Transfers | 4.1.1    | CP1                | P1             | Energy stores, systems, transfer methods | Calculate, Explain, Evaluate |
+
+---
+
+## 5. Age-Appropriate Cognitive Framework
+
+### 5.1 Year Group Matrix
+
+| Year    | Cognitive Focus                               | Vocabulary Level                | Task Complexity       | Example Prompt                                           |
+| ------- | --------------------------------------------- | ------------------------------- | --------------------- | -------------------------------------------------------- |
+| Year 7  | Transition from concrete to abstract thinking | Everyday + key subject terms    | 1-step reasoning      | “List three examples of…”                                |
+| Year 9  | Intermediate abstract reasoning               | Tier 2 academic terms           | 2–3 step reasoning    | “Explain how X affects Y using key terminology.”         |
+| Year 11 | Analytical and evaluative reasoning           | Tier 3 exam terms               | 3–4 step reasoning    | “Evaluate the impact of X, providing evidence.”          |
+| Year 13 | High-order synthesis and judgment             | Advanced subject-specific terms | Multi-step evaluative | “Assess the validity of X using theoretical frameworks.” |
+
+### 5.2 Prompt Embedding
+
+> “Ensure examples and explanations are **appropriate for Year 9 cognitive level**, using vocabulary typical of 13–14-year-old learners.”
+
+---
+
+## 6. Quality Metrics & Evaluation Rubric
+
+### 6.1 Rubric for Generated Resources
+
+| Dimension                  | Description                                   | Rating (1–5) |
+| -------------------------- | --------------------------------------------- | ------------ |
+| **Curriculum Alignment**   | Matches exam board codes and objectives       | 1–5          |
+| **Clarity & Structure**    | Well-formatted, consistent, logical           | 1–5          |
+| **Pedagogical Soundness**  | Clear objectives, assessment, differentiation | 1–5          |
+| **Practical Usability**    | Ready-to-use, no modification required        | 1–5          |
+| **Engagement & Relevance** | Stimulating, relatable content                | 1–5          |
+| **Age Appropriateness**    | Cognitive and language fit for year group     | 1–5          |
+
+Outputs must achieve an **average rating ≥ 4.0** to qualify as “publishable.”
+
+---
+
+## 7. “Ready-to-Use” Usability Standards
+
+### 7.1 Readiness Checklist
+
+✅ All sections are complete (no placeholders)
+✅ Teacher and student instructions are clear
+✅ Printable and logically organized
+✅ Assessment opportunities embedded
+✅ Differentiation explicitly described
+✅ Vocabulary and examples are age-appropriate
+✅ Follows consistent formatting
+
+### 7.2 Prompt Embedding
+
+> “Produce a **ready-to-use resource** that is **printable and requires no additional editing or preparation by the teacher**.”
+
+---
+
+## 8. Meta-Prompt Example (Comprehensive)
+
+> **Prompt:**
+> Generate a **Year 9 Physics lesson plan** on “Energy Transfers,” aligned to **AQA GCSE Physics 4.1.1**.
+> Use the **Lesson Plan Template** format and ensure:
+>
+> * Vocabulary and tasks are **appropriate for Year 9**
+> * Includes **AQA command words (‘describe’, ‘explain’, ‘evaluate’)**
+> * Differentiation is clear for support and stretch learners
+> * The output is **ready to use in class**, printable with no modification needed
+> * The resource would score at least **4/5** across all criteria in the **Quality Rubric**
+
+---
+
+## 9. Implementation & Continuous Improvement
+
+### 9.1 Integration into AI Pipeline
+
+* Embed these templates and rubrics into the **prompt engineering layer**
+* Use **automated scoring models** or human evaluation for quality rating
+* Collect **teacher feedback** to refine weighting of rubric dimensions
+
+### 9.2 Feedback Loop Example
+
+1. AI generates resource →
+2. Resource evaluated using rubric →
+3. Low-scoring areas flagged →
+4. Prompt templates adjusted →
+5. Model retrained or reweighted
+
+---
+
+## 10. Supporting Appendices
+
+### Appendix A: Command Word Glossary (Extract)
+
+| Command Word | Meaning                 | Example Use                                       |
+| ------------ | ----------------------- | ------------------------------------------------- |
+| Describe     | Give an account of      | “Describe how energy is transferred in a kettle.” |
+| Explain      | Give reasons or causes  | “Explain why energy is conserved.”                |
+| Evaluate     | Judge based on evidence | “Evaluate the efficiency of…”                     |
+
+### Appendix B: Example High-Quality Output Library
+
+Include model outputs rated ≥4.5 across the rubric as exemplars for training or calibration.
+
+---
+
+## ✅ Summary
+
+This **AI Prompt Training Framework** provides:
+
+* Standardized templates for all resource types
+* Pedagogical and cognitive scaffolding guidance
+* Built-in exam board alignment
+* Ready-to-use usability standards
+* Quantitative quality metrics for output validation
+
+When applied consistently, it ensures your AI teaching assistant produces **high-quality, exam-aligned, classroom-ready educational materials** that truly save teachers time while upholding educational standards.
+
+---
+
+Would you like me to produce this framework as a **formatted document (e.g., Word or PDF training manual)** with branding and layout ready for distribution to your developers and content team?
