@@ -922,7 +922,7 @@ All generated resources follow strict quality standards:
 **RECALL/KNOWLEDGE (Low Demand - Foundation Tier Grades 1-3):**
 - **State**: Give a short, factual answer (e.g., "State the unit for force")
 - **Name**: Identify or give the name (e.g., "Name the process by which plants make food")
-- **Give**: Provide a simple response (e.g., "Give two examples of renewable energy")
+- **Give**: Provide a simple response (e.g., "Give two examples of renewable energy")`
 
 **UNDERSTANDING (Medium Demand - Foundation Grades 3-5):**
 - **Describe**: Give an account of what happens (e.g., "Describe what happens when ice melts")
@@ -932,7 +932,7 @@ All generated resources follow strict quality standards:
 **APPLICATION (Medium-High Demand - Grades 5-7):**
 - **Explain**: Give reasons using scientific ideas (e.g., "Explain why rate of reaction increases with temperature")
 - **Calculate**: Use numerical methods, show working (e.g., "Calculate the density given mass and volume")
-- **Compare**: Identify similarities and/or differences (e.g., "Compare arteries and veins")
+- **Compare**: Identify similarities and/or differences (e.g., "Compare arteries and veins")`
 
 **ANALYSIS (High Demand - Grades 6-8):**
 - **Analyse**: Examine methodically, interpret data (e.g., "Analyse the graph to determine the rate")
@@ -943,7 +943,7 @@ All generated resources follow strict quality standards:
 - **Evaluate**: Judge effectiveness using evidence (e.g., "Evaluate the use of biofuels")
 - **Assess**: Make informed judgment (e.g., "Assess the impact of climate change")
 - **Suggest**: Apply knowledge to unfamiliar context (e.g., "Suggest how this material could be used")
-- **Justify**: Support an answer with valid reasoning (e.g., "Justify your choice of method")
+- **Justify**: Support an answer with valid reasoning (e.g., "Justify your choice of method")`
 
 **GRADE BANDING FOR ${subject.toUpperCase()}:**
 - **Foundation Tier (Grades 1-5)**: Focus on State, Describe, Explain, Calculate (basic)
