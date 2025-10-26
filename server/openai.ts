@@ -122,7 +122,7 @@ PEDAGOGICAL PRINCIPLES (Based on The Science Teacher Framework & Oak National Ac
 - **Explanation (10-15 mins)**: Direct instruction with worked examples, modeling thinking processes
 - **Guided Practice (10-15 mins)**: Scaffolded activities with immediate feedback and support
 - **Independent Practice (10-15 mins)**: Students apply learning independently with differentiated challenge
-- **Exit Quiz (5 mins)**: Check understanding of today's learning objectives
+- **Exit Quiz (5 mins)**: Check understanding of today's learning
 
 **EVIDENCE-BASED TEACHING (Combined Framework):**
 - **Big Ideas Focus**: Build towards powerful knowledge and big concepts rather than isolated facts
