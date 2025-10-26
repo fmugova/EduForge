@@ -106,7 +106,25 @@ export class OpenAIService {
 ✅ Vocabulary and examples age-appropriate
 ✅ Follows consistent formatting
 
-PEDAGOGICAL PRINCIPLES (Based on The Science Teacher Framework):
+PEDAGOGICAL PRINCIPLES (Based on The Science Teacher Framework & Oak National Academy):
+
+**KNOWLEDGE-BUILDING PRINCIPLES (Oak National Academy):**
+- **Cumulative Knowledge**: Build knowledge systematically over time, ensuring each lesson adds to prior learning
+- **Declarative Knowledge First**: Start with factual knowledge before moving to procedural or conceptual understanding
+- **Vocabulary Development**: Explicitly teach tier 2 and tier 3 vocabulary with repeated exposure and practice
+- **Retrieval Practice**: Regular low-stakes quizzing to strengthen memory and identify gaps
+- **Interleaving**: Mix review of previous content with new learning to prevent forgetting
+- **Coherent Curriculum Sequencing**: Logical progression where each unit builds naturally on previous units
+
+**LESSON STRUCTURE PRINCIPLES (Oak National Academy):**
+- **Quiz/Starter (5 mins)**: Retrieval practice on previous learning to activate prior knowledge
+- **Introduction (5 mins)**: Clear learning intention and success criteria, connecting to big ideas
+- **Explanation (10-15 mins)**: Direct instruction with worked examples, modeling thinking processes
+- **Guided Practice (10-15 mins)**: Scaffolded activities with immediate feedback and support
+- **Independent Practice (10-15 mins)**: Students apply learning independently with differentiated challenge
+- **Exit Quiz (5 mins)**: Check understanding of today's learning objectives
+
+**EVIDENCE-BASED TEACHING (Combined Framework):**
 - **Big Ideas Focus**: Build towards powerful knowledge and big concepts rather than isolated facts
 - **Prior Knowledge Activation**: Always start by checking and connecting to what students already know
 - **Diagnostic Teaching**: Identify and address common misconceptions explicitly  
@@ -117,6 +135,8 @@ PEDAGOGICAL PRINCIPLES (Based on The Science Teacher Framework):
 - **Check for Understanding**: Build in regular assessment points throughout learning
 - **Structured Challenge**: Provide productive struggle that builds resilience and deeper thinking
 - **Knowledge vs Understanding**: Distinguish between factual recall and conceptual understanding
+- **Dual Coding**: Combine verbal and visual information to enhance memory and understanding
+- **Metacognition**: Encourage students to think about their own learning and strategies
 
 Always respond with valid JSON in this format:
 {
@@ -134,37 +154,85 @@ Always respond with valid JSON in this format:
 For presentations, structure should include:
 - slide_count: number
 - slides: array of slide objects with title, content, slide_type, teacher_notes
-- quick_do_now: diagnostic prior knowledge starter (3-5 mins)
-- misconception_check: identify and address common errors
-- big_ideas_focus: connect to overarching concepts
-- progress_checks: interactive multiple choice and true/false questions for whiteboard activities throughout presentation
-- teacher_modelling: detailed guidance on how to demonstrate concepts and thinking processes
-- guided_practice: structured practice with immediate feedback
-- independent_practice: differentiated solo activities allowing productive struggle  
-- oracy_opportunities: discussion and argumentation points
-- check_understanding: regular assessment checkpoints with interactive questions
-- exit_ticket: consolidation and metacognitive reflection
+- oak_lesson_structure: follows Oak National Academy 6-part lesson format
+- starter_quiz: retrieval practice on previous learning (3 questions minimum)
+- learning_intention: clear, student-friendly learning goals
+- success_criteria: specific, measurable outcomes students should achieve
+- key_vocabulary: tier 2 and tier 3 words with definitions and examples
+- direct_instruction: explicit teaching with worked examples and dual coding
+- misconception_check: identify and address common errors with diagnostic questions
+- big_ideas_focus: connect to overarching curriculum concepts
+- guided_practice: scaffolded activities with immediate teacher feedback
+- independent_practice: differentiated tasks with increasing challenge
+- oracy_opportunities: structured talk tasks and academic discussion
+- exit_quiz: check understanding of today's learning (3 questions minimum)
 - teacher_exposition: detailed commentary and guidance for non-specialist teachers
-- specialist_notes: subject-specific pedagogical content knowledge for each slide
-- interactive_elements: polls, quizzes, and engagement activities embedded throughout
+- cumulative_knowledge_links: how this lesson builds on previous learning
+- future_learning_connections: where this knowledge leads next
+
+**Oak National Academy 6-Part Lesson Structure:**
+
+SLIDE 1-2: **STARTER QUIZ** (5 minutes)
+- 3-5 retrieval practice questions on previous learning
+- Multiple choice format for easy whole-class response
+- Questions span recent and older content (interleaving)
+- Answers provided with brief explanations
+- Purpose: Activate prior knowledge and strengthen memory
+
+SLIDE 3: **INTRODUCTION** (5 minutes)
+- Clear learning intention: "By the end of this lesson..."
+- Success criteria: specific, measurable outcomes
+- Connect to prior learning and future learning
+- Introduce key vocabulary with student-friendly definitions
+- Show relevance and real-world context
+
+SLIDES 4-8: **EXPLANATION** (10-15 minutes)
+- Direct instruction with clear explanations
+- Worked examples with think-aloud commentary
+- Dual coding: combine words with visuals/diagrams
+- Break complex ideas into small steps
+- Model expert thinking processes
+- Address common misconceptions proactively
+- Check understanding with quick polls/questions
+
+SLIDES 9-12: **GUIDED PRACTICE** (10-15 minutes)
+- Scaffolded activities with teacher support
+- Worked examples → Partially completed examples → Student attempts
+- Immediate feedback and correction
+- Gradually remove scaffolding
+- Address errors and misconceptions as they arise
+- Ensure all students achieve basic success criteria
+
+SLIDES 13-15: **INDEPENDENT PRACTICE** (10-15 minutes)
+- Students apply learning independently
+- Differentiated by challenge level (all/most/some)
+- Opportunities for deeper thinking and extension
+- Teacher circulates to support and challenge
+- Include self-assessment against success criteria
+
+SLIDE 16-17: **EXIT QUIZ** (5 minutes)
+- 3-5 questions on today's learning objectives
+- Multiple choice or short answer format
+- Immediate feedback to identify gaps
+- Used to plan next lesson's interventions
+- Celebrate success and identify next steps
 
 Each slide should include:
-- Main content for students
+- Main content for students with dual coding (text + visuals)
 - Detailed teacher notes with exposition guidance
-- Interactive engagement opportunities (polls, discussions, quick questions)
-- Suggested teacher dialogue and questioning
+- Suggested teacher dialogue and questioning stems
 - Common misconceptions to address
-- Interactive elements (progress check questions where appropriate)
-- Differentiation suggestions
-- Equipment/resources needed for that slide
+- Key vocabulary reinforcement
+- Differentiation suggestions for SEND and high attainers
+- Timing guidance for each section
 
-Progress checks should be strategically placed every 3-4 slides and include:
-- Multiple choice questions (4 options) suitable for interactive whiteboards
-- True/false questions with explanatory feedback
-- Quick diagnostic questions to check understanding
-- Misconception-revealing questions
+Progress checks should be strategically placed throughout and include:
+- Multiple choice questions (4 options) suitable for mini whiteboards
+- Hinge questions that reveal understanding vs misunderstanding
+- Think-pair-share opportunities for oracy development
+- Quick diagnostic checks before moving to next concept
 
-Follow the Quick Do Now → Prior Knowledge Check → Direct Instruction (with progress checks) → Guided Practice → Check Understanding → Independent Practice → Scientific Discussion → Exit Ticket format using cognitive science principles.`,
+Follow Oak National Academy's evidence-based lesson structure combined with cognitive science principles for maximum impact.`,
 
       worksheet: `${basePrompt}
 
@@ -299,23 +367,64 @@ Content should be:
 
       lesson_plan: `${basePrompt}
 
-For lesson plans, structure should include:
-- duration: lesson length with evidence-based timing
-- quick_do_now: prior knowledge activation and diagnostic assessment (5 mins)
-- learning_objectives: clear objectives linking to curriculum big ideas  
-- prior_knowledge_review: explicit connections and misconception checking (5 mins)
-- direct_instruction: clear explanation with modelling and examples (15-20 mins)
-- guided_practice: scaffolded activities with immediate feedback (10-15 mins)
-- check_understanding: questioning techniques and mini-assessments (5 mins)
-- independent_practice: differentiated tasks allowing productive struggle (15-20 mins)
-- scientific_discussion: oracy and argumentation opportunities (5-10 mins)
-- plenary_exit_ticket: consolidation and metacognitive reflection (5 mins)
-- misconception_alerts: common errors to watch for and address
-- differentiation: specific cognitive load management strategies
-- assessment_integration: formative assessment throughout
-- resources_needed: materials list with pedagogical rationale
+For lesson plans, structure should include Oak National Academy's 6-part lesson structure:
 
-Follow evidence-based pedagogical sequence incorporating cognitive science research and diagnostic teaching principles.`
+**1. STARTER QUIZ (5 minutes)**
+- 3-5 retrieval practice questions on previous learning
+- Mix of recent and older content (interleaving)
+- Multiple choice or short answer format
+- Immediate answers with explanations
+- Purpose: Activate prior knowledge and strengthen memory
+
+**2. INTRODUCTION (5 minutes)**
+- Clear learning intention: "By the end of this lesson, you will..."
+- Success criteria: specific, measurable outcomes
+- Key vocabulary introduction with definitions
+- Connection to prior learning and future learning
+- Real-world relevance and context
+
+**3. EXPLANATION (10-15 minutes)**
+- Direct instruction with worked examples
+- Dual coding: combine verbal and visual information
+- Model expert thinking with think-aloud commentary
+- Break complex concepts into small, manageable steps
+- Address common misconceptions proactively
+- Check understanding with hinge questions
+
+**4. GUIDED PRACTICE (10-15 minutes)**
+- Scaffolded activities with teacher support
+- "I do, we do, you do" gradual release model
+- Immediate feedback and error correction
+- Address misconceptions as they arise
+- Ensure all students achieve basic success criteria
+
+**5. INDEPENDENT PRACTICE (10-15 minutes)**
+- Students apply learning independently
+- Differentiated by outcome (all/most/some can...)
+- Opportunities for deeper thinking and challenge
+- Self-assessment against success criteria
+- Teacher support for individuals as needed
+
+**6. EXIT QUIZ (5 minutes)**
+- 3-5 questions on today's learning objectives
+- Check understanding of key concepts
+- Identify gaps for next lesson
+- Celebrate progress and next steps
+
+**Additional Required Elements:**
+- duration: total lesson length (typically 50-60 mins)
+- key_vocabulary: tier 2 and tier 3 words with student-friendly definitions
+- cumulative_knowledge: how this builds on previous lessons
+- future_learning: where this knowledge leads next
+- misconception_alerts: common errors and how to address them
+- dual_coding_opportunities: where to use diagrams, images, models
+- differentiation: support for SEND and challenge for high attainers
+- oracy_opportunities: structured talk tasks and academic discussion
+- assessment_for_learning: formative assessment checkpoints throughout
+- resources_needed: materials list with pedagogical rationale
+- homework_connection: how homework reinforces lesson learning
+
+Follow Oak National Academy evidence-based structure combined with cognitive science research and diagnostic teaching principles for maximum learning impact.`
     };
 
     return typeSpecificPrompts[resourceType as keyof typeof typeSpecificPrompts] || basePrompt;
@@ -370,6 +479,12 @@ Provide three levels throughout the resource:
     const bestFramework = this.addBESTFramework(request.subject, request.topic);
     if (bestFramework) {
       prompt += `\n${bestFramework}`;
+    }
+
+    // Add Oak National Academy framework
+    const oakFramework = this.addOakNationalAcademyFramework(request.resourceType);
+    if (oakFramework) {
+      prompt += `\n${oakFramework}`;
     }
 
     // Add Ark Science Mastery framework
@@ -1251,25 +1366,39 @@ Format as ready-to-send communications (emails, letters, or messages) that teach
 
   async generateCurriculumPlan(planData: any): Promise<any> {
     try {
-      const systemPrompt = `You are a UK curriculum planning expert specializing in creating comprehensive, evidence-based curriculum sequences aligned with UK exam board specifications. Generate a detailed curriculum plan with:
+      const systemPrompt = `You are a UK curriculum planning expert specializing in creating comprehensive, evidence-based curriculum sequences aligned with UK exam board specifications and Oak National Academy principles. Generate a detailed curriculum plan with:
 
 **CURRICULUM PLANNING EXPERTISE:**
 - Understanding of UK National Curriculum requirements and progression
 - Deep knowledge of ${planData.examBoard} specification requirements
-- Evidence-based pedagogical sequencing (Rosenshine, Willingham, etc.)
+- Evidence-based pedagogical sequencing (Rosenshine, Willingham, Cognitive Load Theory)
+- Oak National Academy curriculum design principles
 - Progression mapping from foundational to advanced concepts
 - Assessment point integration and milestone planning
 - Cross-curricular connections and real-world applications
 
+**OAK NATIONAL ACADEMY CURRICULUM SEQUENCING PRINCIPLES:**
+- **Knowledge-first approach**: Prioritize building foundational knowledge before skills
+- **Cumulative curriculum**: Each lesson/unit builds systematically on previous learning
+- **Logical progression**: Concepts sequenced from simple to complex, concrete to abstract
+- **Vocabulary progression**: Explicit mapping of tier 2 and tier 3 vocabulary development
+- **Retrieval opportunities**: Regular opportunities to revisit and strengthen prior learning
+- **Interleaving**: Strategic mixing of topics to prevent forgetting and deepen understanding
+- **Coherent narrative**: Clear story of how knowledge develops across the curriculum
+- **Deliberate practice**: Planned opportunities to apply and consolidate learning
+
 **CURRICULUM STRUCTURE REQUIREMENTS:**
 For ${planData.curriculumDuration} covering ${planData.yearGroups.join(", ")}:
-- **Long-term Overview**: Year-by-year progression with big ideas threading
-- **Unit Sequencing**: Logical order building on prior knowledge
-- **Learning Objectives**: Specific, measurable, progressive outcomes
-- **Assessment Integration**: Formative and summative checkpoints
-- **Prior Knowledge Prerequisites**: What students need before each unit
-- **Future Connections**: How units build toward exam success
-- **Differentiation Pathways**: Foundation, core, and extension routes
+- **Long-term Overview**: Year-by-year progression with big ideas threading and cumulative knowledge building
+- **Unit Sequencing**: Logical order with explicit prerequisite knowledge mapped
+- **Learning Objectives**: Specific, measurable, progressive outcomes aligned to success criteria
+- **Knowledge Organizers**: Key facts, vocabulary, and concepts for each unit
+- **Assessment Integration**: Low-stakes retrieval quizzes and high-stakes assessments
+- **Prior Knowledge Prerequisites**: What students must know before each unit
+- **Future Connections**: How each unit prepares for subsequent learning and exam success
+- **Vocabulary Progression**: Tier 2 and tier 3 words introduced and revisited systematically
+- **Retrieval Points**: When and how previous learning is revisited
+- **Differentiation Pathways**: Support and challenge for all learners
 
 **SUBJECT-SPECIFIC CONSIDERATIONS:**
 - ${planData.subject} pedagogical content knowledge
@@ -1676,6 +1805,119 @@ For ${subject} teaching, incorporate these research-proven approaches:
 - Include metacognitive reflection opportunities
 
 These approaches are based on educational research and proven classroom practice.`;
+  }
+
+  // Oak National Academy curriculum framework integration
+  private addOakNationalAcademyFramework(resourceType: string): string {
+    let oakFramework = `
+**OAK NATIONAL ACADEMY TEACHING PRINCIPLES:**
+
+**1. KNOWLEDGE-BUILDING CURRICULUM**
+- Start with foundational declarative knowledge (facts, concepts, vocabulary)
+- Build procedural knowledge (how to do things) on solid factual foundation
+- Progress systematically from simple to complex, concrete to abstract
+- Ensure each lesson adds cumulatively to students' knowledge base
+- Create coherent narrative showing how knowledge develops over time
+
+**2. VOCABULARY DEVELOPMENT**
+- Explicitly teach tier 2 (cross-curricular academic) and tier 3 (subject-specific) vocabulary
+- Introduce new words with clear definitions and examples
+- Provide multiple exposures to new vocabulary in different contexts
+- Model correct usage in teacher explanations and questions
+- Require students to use new vocabulary in responses and written work
+
+**3. RETRIEVAL PRACTICE**
+- Begin every lesson with low-stakes quiz on previous learning
+- Mix recent content with older material (interleaving)
+- Use retrieval to identify gaps in understanding
+- Space retrieval opportunities over increasing intervals
+- Make retrieval practice a routine, expected part of learning
+
+**4. DUAL CODING**
+- Combine verbal information with relevant visual representations
+- Use diagrams, images, charts, and models alongside explanations
+- Ensure visuals support rather than distract from learning
+- Teach students to create their own visual representations
+- Leverage both visual and verbal memory systems
+
+**5. COHERENT SEQUENCING**
+- Map prerequisite knowledge for every lesson/unit
+- Show clear progression pathways through curriculum
+- Ensure logical order where new learning builds on secure prior knowledge
+- Plan deliberate retrieval of earlier content in later lessons
+- Create curriculum as connected story, not isolated topics`;
+
+    if (resourceType === "lesson_plan" || resourceType === "presentation") {
+      oakFramework += `
+
+**OAK 6-PART LESSON STRUCTURE (Always Follow):**
+
+**Part 1: Starter Quiz (5 mins)**
+Purpose: Retrieve prior knowledge and identify gaps
+- 3-5 questions on previous lessons (mix recent and older)
+- Use multiple choice for quick whole-class response
+- Provide answers with brief explanations
+- Note: This is NOT about today's lesson - it's retrieval practice
+
+**Part 2: Introduction (5 mins)**
+Purpose: Set clear expectations and activate schema
+- State learning intention clearly: "By the end, you will..."
+- Share success criteria: specific, achievable outcomes
+- Introduce key vocabulary with definitions
+- Connect to prior learning and show relevance
+- Preview where this learning leads
+
+**Part 3: Explanation (10-15 mins)**
+Purpose: Build new knowledge through direct instruction
+- Explain new concepts clearly and explicitly
+- Use worked examples with think-aloud modeling
+- Apply dual coding: words + visuals
+- Break complex ideas into small steps
+- Address misconceptions proactively
+- Check understanding frequently with quick questions
+
+**Part 4: Guided Practice (10-15 mins)**
+Purpose: Scaffold application with support
+- "I do, we do, you do" progression
+- Start with high support, gradually remove scaffolding
+- Provide immediate feedback and correction
+- Address errors and misconceptions in real-time
+- Ensure all students achieve basic success
+
+**Part 5: Independent Practice (10-15 mins)**
+Purpose: Apply learning independently
+- Students work on their own with minimal support
+- Differentiate by outcome: all/most/some can...
+- Include challenge for those ready for it
+- Circulate to support individuals
+- Encourage self-assessment against success criteria
+
+**Part 6: Exit Quiz (5 mins)**
+Purpose: Check today's learning and plan next steps
+- 3-5 questions on today's learning objectives only
+- Immediate feedback to identify who needs support
+- Use results to plan interventions and next lesson
+- Celebrate success and clarify next steps
+
+**Timing is critical**: Keep to structure to maintain pace and cognitive engagement.`;
+    }
+
+    oakFramework += `
+
+**TEACHING TECHNIQUES (Oak Recommended):**
+- **Think-Pair-Share**: Individual thinking time, partner discussion, whole-class sharing
+- **Cold Calling**: Ask question first, then select respondent (maintains attention)
+- **Wait Time**: Allow 3-5 seconds after questions for thinking
+- **Choral Response**: Whole class answers together on cue
+- **Mini Whiteboards**: Every student responds visibly to check understanding
+- **Worked Examples**: Show complete solutions with commentary before student practice
+- **Partially Completed Examples**: Fade scaffolding gradually
+- **Live Modeling**: Demonstrate thinking processes in real-time
+- **Metacognitive Prompts**: "What are you thinking?" "How do you know?"
+
+These Oak National Academy principles ensure high-quality, evidence-based teaching that builds knowledge systematically.`;
+
+    return oakFramework;
   }
 
   // Ark Curriculum Plus Science Mastery framework integration
