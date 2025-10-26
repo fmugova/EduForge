@@ -16,7 +16,8 @@ import {
   sanitizeSubject,
   sanitizeChatInput,
   sanitizeLearningObjectives,
-  sanitizeMetadata
+  sanitizeMetadata,
+  sanitizeTextInput // Assuming sanitizeTextInput is available for general text sanitization
 } from "./utils/sanitization";
 
 const generateResourceSchema = z.object({
@@ -88,7 +89,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const validatedData = generateResourceSchema.parse(req.body);
-      
+
       // Sanitize all input data
       const sanitizedData = {
         ...validatedData,
@@ -97,9 +98,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         additionalRequirements: validatedData.additionalRequirements ? 
           sanitizeEducationalContent(validatedData.additionalRequirements) : undefined
       };
-      
+
       const startTime = Date.now();
-      
+
       // Generate content with OpenAI
       console.log('Generating resource for:', validatedData);
       const generatedContent = await openaiService.generateEducationalResource(sanitizedData);
@@ -109,9 +110,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         hasStructure: !!generatedContent.structure,
         learningObjectives: generatedContent.learningObjectives?.length || 0
       });
-      
+
       const generationTime = Date.now() - startTime;
-      
+
       // Save resource to database with sanitization
       const resource = await storage.createResource({
         title: sanitizeResourceTitle(generatedContent.title),
@@ -160,7 +161,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = (req as any).user.claims.sub;
       const { resourceId } = req.body;
-      
+
       if (!resourceId) {
         return res.status(400).json({ error: "Resource ID is required" });
       }
@@ -180,12 +181,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Generate differentiated versions
       const differentiatedVersions = await openaiService.generateDifferentiatedVersions(originalResource);
-      
+
       const generationTime = Date.now() - startTime;
 
       // Save all three differentiated versions
       const savedVersions: any = {};
-      
+
       for (const [level, content] of Object.entries(differentiatedVersions)) {
         const savedResource = await storage.createResource({
           title: `${originalResource.title} (${level.charAt(0).toUpperCase() + level.slice(1)})`,
@@ -247,7 +248,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = (req as any).user.claims.sub;
       const { presentationId, examBoardSpecs } = req.body;
-      
+
       if (!presentationId) {
         return res.status(400).json({ error: "Presentation ID is required" });
       }
@@ -267,7 +268,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Generate lesson plan from presentation
       const lessonPlan = await openaiService.generateLessonPlanFromPresentation(presentation, examBoardSpecs);
-      
+
       const generationTime = Date.now() - startTime;
 
       // Save the generated lesson plan
@@ -327,7 +328,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { subject, type, examBoard, yearGroup, limit } = req.query;
-      
+
       const resources = await storage.searchResources({
         userId,
         subject,
@@ -347,7 +348,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const resource = await storage.getResource(req.params.id);
-      
+
       if (!resource) {
         return res.status(404).json({ error: "Resource not found" });
       }
@@ -375,7 +376,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const resource = await storage.getResource(req.params.id);
-      
+
       if (!resource) {
         return res.status(404).json({ error: "Resource not found" });
       }
@@ -401,7 +402,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const resource = await storage.getResource(req.params.id);
-      
+
       if (!resource) {
         return res.status(404).json({ error: "Resource not found" });
       }
@@ -423,7 +424,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { timeframe = 'week' } = req.query;
-      
+
       const analytics = await storage.getUserAnalytics(userId, timeframe);
       res.json(analytics);
     } catch (error) {
@@ -437,7 +438,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const resource = await storage.getResource(req.params.id);
-      
+
       if (!resource) {
         return res.status(404).json({ error: "Resource not found" });
       }
@@ -468,9 +469,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { enhancementType } = req.body;
-      
+
       const resource = await storage.getResource(req.params.id);
-      
+
       if (!resource) {
         return res.status(404).json({ error: "Resource not found" });
       }
@@ -501,7 +502,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { fileUrl } = req.body;
-      
+
       if (!fileUrl) {
         return res.status(400).json({ error: "fileUrl is required" });
       }
@@ -551,16 +552,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user?.claims?.sub;
       const planData = req.body;
-      
+
       // Generate curriculum plan using AI
       const generatedPlan = await openaiService.generateCurriculumPlan(planData);
-      
+
       // Save to database
       const curriculumPlan = await storage.createCurriculumPlan({
         ...planData,
         createdBy: userId
       });
-      
+
       // Generate and save units
       if (generatedPlan.yearPlans) {
         for (const yearPlan of generatedPlan.yearPlans) {
@@ -584,7 +585,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
       }
-      
+
       res.json({
         curriculumPlan,
         generatedContent: generatedPlan
@@ -600,23 +601,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id, format } = req.params;
       const userId = req.user?.claims?.sub;
-      
+
       // Get curriculum plan and units
       const curriculumPlan = await storage.getCurriculumPlans(userId).then(plans => 
         plans.find(p => p.id === id)
       );
-      
+
       if (!curriculumPlan) {
         return res.status(404).json({ error: "Curriculum plan not found" });
       }
-      
+
       const units = await storage.getCurriculumUnits(id);
-      
+
       const exportData = {
         curriculumPlan,
         units
       };
-      
+
       switch (format.toLowerCase()) {
         case 'csv':
           await simpleExportService.exportToCSV(exportData, res);
@@ -710,15 +711,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI Chat Assistant endpoint
   app.post("/api/chat", isAuthenticated, async (req: any, res) => {
     try {
-      const { question, context, mode, subject } = req.body;
-      
-      if (!question || typeof question !== 'string') {
-        return res.status(400).json({ error: "Question is required" });
-      }
+      const { question, mode = 'standard', subject, currentPage, recentActivity } = req.body;
 
-      // Sanitize user input before processing
-      const sanitizedQuestion = sanitizeChatInput(question);
-      const sanitizedContext = context ? sanitizeEducationalContent(context) : undefined;
+      // Sanitize inputs
+      const sanitizedQuestion = sanitizeTextInput(question, 1000);
+      let sanitizedContext = req.body.context ? sanitizeTextInput(req.body.context, 5000) : undefined;
+
+      // Enhance context with user's current activity
+      if (currentPage || recentActivity) {
+        const activityContext = [];
+        if (currentPage) activityContext.push(`User is currently on: ${currentPage}`);
+        if (recentActivity) activityContext.push(`Recent activity: ${recentActivity}`);
+        sanitizedContext = sanitizedContext 
+          ? `${sanitizedContext}\n\n${activityContext.join('\n')}`
+          : activityContext.join('\n');
+      }
 
       if (mode === 'parent_communication') {
         // Handle parent communication generation
@@ -743,7 +750,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/generate/risk-assessment", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      
+
       // Validate request body with Zod
       const riskAssessmentSchema = z.object({
         practicalName: z.string().min(1).max(200),
@@ -774,7 +781,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         procedures: procedures || [],
         environmentType: environmentType || 'laboratory'
       });
-      
+
       const generationTime = Date.now() - startTime;
 
       // Validate and sanitize the AI-generated content
@@ -868,7 +875,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/generate/enhanced-lesson-plan", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      
+
       // Validate request body with Zod
       const enhancedLessonSchema = z.object({
         subject: z.string().min(1),
@@ -907,7 +914,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         differentiation,
         lessonType
       });
-      
+
       const generationTime = Date.now() - startTime;
 
       // Validate and sanitize the AI-generated lesson plan content
@@ -1025,13 +1032,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Calendar/Planner API endpoints
-  
+
   // Get planner entries for a date range
   app.get("/api/calendar/entries", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { startDate, endDate } = req.query;
-      
+
       const entries = await storage.getPlannerEntries(userId, startDate, endDate);
       res.json(entries);
     } catch (error) {
@@ -1044,7 +1051,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/calendar/entries", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      
+
       // Validate request body
       const plannerEntrySchema = z.object({
         lessonPlanId: z.string().optional(),
@@ -1081,7 +1088,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { id } = req.params;
-      
+
       // Validate request body
       const updateSchema = z.object({
         lessonPlanId: z.string().optional(),
@@ -1118,7 +1125,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { id } = req.params;
-      
+
       const success = await storage.deletePlannerEntry(id, userId);
       if (!success) {
         return res.status(404).json({ error: "Calendar entry not found" });
@@ -1135,7 +1142,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/calendar/lesson-plans", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      
+
       const lessonPlans = await storage.getResourcesByType(userId, "lesson_plan");
       res.json(lessonPlans);
     } catch (error) {

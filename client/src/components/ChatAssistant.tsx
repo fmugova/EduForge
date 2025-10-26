@@ -24,6 +24,39 @@ type SubjectPersonality = 'Mathematics' | 'Science' | 'English' | 'History' | 'G
 export default function ChatAssistant() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
+
+const [suggestions, setSuggestions] = useState<string[]>([]);
+
+const getContextualSuggestions = () => {
+  const currentPath = window.location.pathname;
+  const suggestionMap: Record<string, string[]> = {
+    '/dashboard': [
+      'How can I quickly generate a lesson plan?',
+      'What are the best practices for differentiation?',
+      'Show me how to use Bloom\'s Taxonomy questions'
+    ],
+    '/generator': [
+      'How do I create GCSE practice papers?',
+      'What exam board specifications are supported?',
+      'Can you help me with prior knowledge content?'
+    ],
+    '/library': [
+      'How can I organize my resources better?',
+      'Show me how to export presentations',
+      'How do I share resources with colleagues?'
+    ]
+  };
+  return suggestionMap[currentPath] || [
+    'How can I use EduGen AI effectively?',
+    'What features are available?',
+    'Can you help me get started?'
+  ];
+};
+
+useEffect(() => {
+  setSuggestions(getContextualSuggestions());
+}, [window.location.pathname]);
+
     {
       id: '1',
       type: 'assistant',
@@ -149,17 +182,69 @@ export default function ChatAssistant() {
                       data-testid={`message-${message.type}-${message.id}`}
                     >
                       <p className="whitespace-pre-wrap">{sanitizeChatMessage(message.content)}</p>
-                      <p className={cn(
-                        "text-xs mt-1 opacity-70",
-                        message.type === 'user' 
-                          ? "text-primary-foreground/70" 
-                          : "text-muted-foreground/70"
-                      )}>
-                        {message.timestamp.toLocaleTimeString([], { 
-                          hour: '2-digit', 
-                          minute: '2-digit' 
-                        })}
-                      </p>
+                      {message.type === 'assistant' && (
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {message.content.toLowerCase().includes('generate') && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-6 text-xs"
+                              onClick={() => window.location.href = '/generator'}
+                            >
+                              Go to Generator
+                            </Button>
+                          )}
+                          {message.content.toLowerCase().includes('bloom') && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-6 text-xs"
+                              onClick={() => window.location.href = '/generator'}
+                            >
+                              Create Bloom's Questions
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between mt-1">
+                        <p className={cn(
+                          "text-xs opacity-70",
+                          message.type === 'user' 
+                            ? "text-primary-foreground/70" 
+                            : "text-muted-foreground/70"
+                        )}>
+                          {message.timestamp.toLocaleTimeString([], { 
+                            hour: '2-digit', 
+                            minute: '2-digit' 
+                          })}
+                        </p>
+                        {message.type === 'assistant' && (
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-5 w-5 p-0 opacity-50 hover:opacity-100"
+                              onClick={() => {
+                                // Track positive feedback
+                                console.log('Positive feedback for message:', message.id);
+                              }}
+                            >
+                              👍
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-5 w-5 p-0 opacity-50 hover:opacity-100"
+                              onClick={() => {
+                                // Track negative feedback
+                                console.log('Negative feedback for message:', message.id);
+                              }}
+                            >
+                              👎
+                            </Button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -176,6 +261,24 @@ export default function ChatAssistant() {
 
             {/* Input */}
             <div className="border-t p-3">
+              {messages.length === 1 && suggestions.length > 0 && (
+                <div className="mb-3 flex flex-wrap gap-2">
+                  {suggestions.map((suggestion, idx) => (
+                    <Button
+                      key={idx}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setInputMessage(suggestion);
+                        inputRef.current?.focus();
+                      }}
+                      className="text-xs"
+                    >
+                      {suggestion}
+                    </Button>
+                  ))}
+                </div>
+              )}
               <div className="flex space-x-2">
                 <Input
                   ref={inputRef}

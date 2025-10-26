@@ -698,8 +698,17 @@ Return three separate JSON objects in this format:
     }
   }
 
-  async chatAssistant(question: string, context?: string, mode: 'standard' | 'socratic' = 'standard', subject?: string): Promise<string> {
+  async chatAssistant(question: string, context?: string, mode: 'standard' | 'socratic' = 'standard', subject?: string, userResources?: any[]): Promise<string> {
     const systemPrompt = this.getChatSystemPrompt(mode, subject);
+    
+    // Enhance context with user's existing resources if available
+    let enhancedContext = context;
+    if (userResources && userResources.length > 0) {
+      const resourceSummary = `\n\nUser's Recent Resources:\n${userResources.slice(0, 3).map(r => 
+        `- ${r.title} (${r.resourceType}) for ${r.subject} ${r.yearGroup}`
+      ).join('\n')}`;
+      enhancedContext = context ? context + resourceSummary : resourceSummary;
+    }
 
     try {
       const response = await openai.chat.completions.create({
@@ -709,9 +718,9 @@ Return three separate JSON objects in this format:
             role: "system",
             content: systemPrompt
           },
-          ...(context ? [{
+          ...(enhancedContext ? [{
             role: "user" as const,
-            content: `Context: ${context}`
+            content: `Context: ${enhancedContext}`
           }] : []),
           {
             role: "user",
