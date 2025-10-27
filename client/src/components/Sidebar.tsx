@@ -1,6 +1,8 @@
 import { useLocation, Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
+import { Shield } from "lucide-react";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: "fas fa-home" },

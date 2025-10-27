@@ -16,6 +16,7 @@ import Exams from "@/pages/Exams";
 import Analytics from "@/pages/Analytics";
 import CurriculumPlanning from "@/pages/CurriculumPlanning";
 import Calendar from "@/pages/Calendar";
+import Admin from "@/pages/Admin";
 import NotFound from "@/pages/not-found";
 import ChatAssistant from "@/components/ChatAssistant";
 
@@ -41,6 +42,7 @@ function Router() {
           <Route path="/analytics" component={Analytics} />
           <Route path="/curriculum-planning" component={CurriculumPlanning} />
           <Route path="/calendar" component={Calendar} />
+          <Route path="/admin" component={Admin} />
         </>
       )}
       <Route component={NotFound} />
