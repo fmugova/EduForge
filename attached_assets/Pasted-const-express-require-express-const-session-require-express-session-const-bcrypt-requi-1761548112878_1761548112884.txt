@@ -1,0 +1,87 @@
+const express = require("express");
+const session = require("express-session");
+const bcrypt = require("bcryptjs");
+const path = require("path");
+
+const app = express();
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static("public"));
+
+// 🔑 Session configuration
+app.use(session({
+  secret: "supersecretkey",     // change this to something long & random
+  resave: false,
+  saveUninitialized: false,
+  cookie: { secure: false }     // set true only if using HTTPS
+}));
+
+// 🧩 Dummy database (replace later with real DB)
+const users = [
+  { email: "admin@example.com", password: bcrypt.hashSync("admin123", 10), role: "admin" },
+  { email: "user@example.com",  password: bcrypt.hashSync("user123", 10),  role: "user" }
+];
+
+// 🧠 Middleware: authentication check
+function requireLogin(req, res, next) {
+  if (!req.session.user) {
+    return res.redirect("/login");
+  }
+  next();
+}
+
+// 🧱 Middleware: role check
+function requireRole(role) {
+  return (req, res, next) => {
+    if (!req.session.user) return res.redirect("/login");
+    if (req.session.user.role !== role) {
+      return res.status(403).send("Access denied: insufficient permissions");
+    }
+    next();
+  };
+}
+
+// 🏠 Home route
+app.get("/", (req, res) => {
+  if (req.session.user) {
+    if (req.session.user.role === "admin") return res.redirect("/admin");
+    else return res.redirect("/user");
+  }
+  res.redirect("/login");
+});
+
+// 🔑 Login routes
+app.get("/login", (req, res) => {
+  res.sendFile(path.join(__dirname, "views", "login.html"));
+});
+
+app.post("/login", (req, res) => {
+  const { email, password } = req.body;
+  const user = users.find(u => u.email === email);
+
+  if (!user) return res.send("User not found");
+
+  if (!bcrypt.compareSync(password, user.password)) {
+    return res.send("Incorrect password");
+  }
+
+  req.session.user = { email: user.email, role: user.role };
+  res.redirect("/");
+});
+
+// 🚪 Logout
+app.get("/logout", (req, res) => {
+  req.session.destroy(() => res.redirect("/login"));
+});
+
+// 👤 User dashboard (protected)
+app.get("/user", requireLogin, requireRole("user"), (req, res) => {
+  res.sendFile(path.join(__dirname, "views", "user.html"));
+});
+
+// 🛠️ Admin dashboard (protected)
+app.get("/admin", requireLogin, requireRole("admin"), (req, res) => {
+  res.sendFile(path.join(__dirname, "views", "admin.html"));
+});
+
+// 🚀 Start server
+app.listen(3000, () => console.log("Server running on http://localhost:3000"));
